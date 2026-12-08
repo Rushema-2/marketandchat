@@ -233,3 +233,28 @@
     align-items: flex-start;
   }
 }
+
+/* Payment monitoring */
+.admin-payments {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.admin-payments .admin-analytics-panel {
+  min-width: 0;
+}
+
+.admin-payments .admin-table {
+  min-width: 850px;
+}
+
+.admin-payments .admin-analytics-disclaimer {
+  line-height: 1.6;
+}
+
+@media (max-width: 520px) {
+  .admin-payments {
+    gap: 14px;
+  }
+}

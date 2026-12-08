@@ -1,5 +1,6 @@
 const Order = require("../models/Order");
 const mongoose = require("mongoose");
+const crypto = require("crypto");
 const Product = require("../models/Product");
 const User = require("../models/User");
 const { requestToPay } = require("../services/momoService");
@@ -107,6 +108,8 @@ const createOrder = async (req, res) => {
 };
 
 const payOrder = async (req, res) => {
+    let reservedPaymentReference = null;
+
     try {
         const buyerId = req.user.userId;
         const { orderId } = req.params;
@@ -137,7 +140,17 @@ const payOrder = async (req, res) => {
             });
         }
 
-        if (order.paymentReference && order.paymentStatus === "pending") {
+        if (["submitted", "confirming", "confirmed"].includes(order.directPaymentStatus)) {
+            return res.status(409).json({
+                message: "A direct payment is already submitted or confirmed for this order"
+            });
+        }
+
+        if (
+            order.paymentReference &&
+            order.paymentProvider === "mtn_momo" &&
+            order.paymentStatus === "pending"
+        ) {
             return res.status(200).json({
                 message: "A payment request already exists for this order",
                 orderId: order._id,
@@ -145,6 +158,12 @@ const payOrder = async (req, res) => {
                 paymentStatus: order.paymentStatus,
                 paymentProvider: order.paymentProvider,
                 alreadyInitiated: true
+            });
+        }
+
+        if (["checking", "uncertain"].includes(order.mtnStatusCheckStatus)) {
+            return res.status(409).json({
+                message: "The previous MTN payment must be verified before starting another payment attempt."
             });
         }
 
@@ -176,25 +195,67 @@ const payOrder = async (req, res) => {
             });
         }
 
+        const referenceId = crypto.randomUUID();
+
+        // Reserve this order for MTN MoMo atomically before contacting the provider.
+        const reservedOrder = await Order.findOneAndUpdate(
+            {
+                _id: order._id,
+                buyer: buyerId,
+                status: "pending",
+                paymentStatus: { $in: ["pending", "failed"] },
+                directPaymentStatus: { $in: ["not_started", "rejected"] },
+                $and: [
+                    {
+                        $or: [
+                            { paymentReference: null },
+                            { paymentReference: "" },
+                            { paymentStatus: "failed" }
+                        ]
+                    },
+                    {
+                        $or: [
+                            { mtnStatusCheckStatus: "idle" },
+                            { mtnStatusCheckStatus: { $exists: false } }
+                        ]
+                    }
+                ]
+            },
+            {
+                $set: {
+                    paymentProvider: "mtn_momo",
+                    paymentReference: referenceId,
+                    paymentStatus: "pending",
+                    mtnStatusCheckStatus: "idle",
+                    mtnStatusCheckToken: null,
+                    mtnStatusCheckStartedAt: null
+                }
+            },
+            { new: true }
+        );
+
+        if (!reservedOrder) {
+            return res.status(409).json({
+                message: "Another payment attempt has started or this order has changed. Refresh and check its payment status."
+            });
+        }
+
+        reservedPaymentReference = referenceId;
+
         const payment = await requestToPay({
             amount: order.totalAmount,
             currency: order.currency || "RWF",
             externalId: order._id,
-            payerPhone: buyer.phone
+            payerPhone: buyer.phone,
+            referenceId
         });
-
-        order.paymentProvider = "mtn_momo";
-        order.paymentReference = payment.referenceId;
-        order.paymentStatus = "pending";
-
-        await order.save();
 
         return res.status(200).json({
             message: "Payment request sent successfully",
             orderId: order._id,
             paymentReference: payment.referenceId,
-            paymentStatus: order.paymentStatus,
-            paymentProvider: order.paymentProvider
+            paymentStatus: reservedOrder.paymentStatus,
+            paymentProvider: reservedOrder.paymentProvider
         });
 
     } catch (error) {
@@ -203,13 +264,64 @@ const payOrder = async (req, res) => {
             error
         );
 
+        if (reservedPaymentReference && !error.momoRequestAttempted) {
+            try {
+                await Order.updateOne(
+                    {
+                        paymentReference: reservedPaymentReference,
+                        paymentProvider: "mtn_momo",
+                        paymentStatus: "pending",
+                        status: "pending"
+                    },
+                    {
+                        $set: {
+                            paymentProvider: null,
+                            paymentReference: null,
+                            paymentStatus: "failed",
+                            mtnStatusCheckStatus: "idle",
+                            mtnStatusCheckToken: null,
+                            mtnStatusCheckStartedAt: null
+                        }
+                    }
+                );
+            } catch (cleanupError) {
+                console.error(
+                    "Failed to release unused MTN payment reservation:",
+                    cleanupError
+                );
+            }
+        }
+
         return res.status(500).json({
-            message: "Failed to initiate payment"
+            message: error.momoRequestAttempted
+                ? "MTN payment request outcome is uncertain. Check the payment status before retrying."
+                : "Failed to prepare MTN payment. You can try again."
         });
     }
 };
 
 const checkOrderPayment = async (req, res) => {
+    let verificationToken = null;
+    let claimedOrderId = null;
+
+    const releaseVerification = async (state) => {
+        if (!verificationToken || !claimedOrderId) return;
+
+        await Order.updateOne(
+            {
+                _id: claimedOrderId,
+                mtnStatusCheckToken: verificationToken
+            },
+            {
+                $set: {
+                    mtnStatusCheckStatus: state,
+                    mtnStatusCheckToken: null,
+                    mtnStatusCheckStartedAt: null
+                }
+            }
+        );
+    };
+
     try {
         const buyerId = req.user.userId;
         const { orderId } = req.params;
@@ -228,6 +340,22 @@ const checkOrderPayment = async (req, res) => {
             });
         }
 
+        if (order.status === "paid" || order.directPaymentStatus === "confirmed") {
+            return res.status(200).json({
+                message: "Order has already been paid",
+                paymentStatus: order.directPaymentStatus === "confirmed"
+                    ? "direct_confirmed"
+                    : order.paymentStatus,
+                orderStatus: "paid"
+            });
+        }
+
+        if (["submitted", "confirming"].includes(order.directPaymentStatus)) {
+            return res.status(409).json({
+                message: "A direct payment is awaiting seller verification. MTN MoMo status cannot be used for this order."
+            });
+        }
+
         if (String(process.env.MOMO_ENV || "").toLowerCase() === "sandbox") {
             return res.status(409).json({
                 message: "Sandbox payment cannot confirm a real purchase. No real payment has been verified.",
@@ -236,9 +364,12 @@ const checkOrderPayment = async (req, res) => {
             });
         }
 
-        if (!order.paymentReference) {
+        if (
+            order.paymentProvider !== "mtn_momo" ||
+            !order.paymentReference
+        ) {
             return res.status(400).json({
-                message: "Payment has not been initiated"
+                message: "A valid MTN MoMo payment has not been initiated"
             });
         }
 
@@ -250,72 +381,199 @@ const checkOrderPayment = async (req, res) => {
             });
         }
 
-        const momoStatus = await getPaymentStatus(
-            order.paymentReference
+        if (order.status !== "pending") {
+            return res.status(409).json({
+                message: "Order is no longer pending"
+            });
+        }
+
+        const staleBefore = new Date(Date.now() - 60 * 1000);
+        verificationToken = crypto.randomUUID();
+        claimedOrderId = order._id;
+
+        // Claim MTN verification atomically. A stale lock can be reclaimed
+        // only after the previous request has exceeded its timeout window.
+        const claimedOrder = await Order.findOneAndUpdate(
+            {
+                _id: order._id,
+                buyer: buyerId,
+                status: "pending",
+                paymentProvider: "mtn_momo",
+                paymentReference: order.paymentReference,
+                paymentStatus: { $in: ["pending", "failed"] },
+                directPaymentStatus: {
+                    $nin: ["submitted", "confirming", "confirmed"]
+                },
+                $or: [
+                    { mtnStatusCheckStatus: { $in: ["idle", "uncertain"] } },
+                    { mtnStatusCheckStatus: { $exists: false } },
+                    {
+                        mtnStatusCheckStatus: "checking",
+                        mtnStatusCheckStartedAt: { $lt: staleBefore }
+                    }
+                ]
+            },
+            {
+                $set: {
+                    mtnStatusCheckStatus: "checking",
+                    mtnStatusCheckToken: verificationToken,
+                    mtnStatusCheckStartedAt: new Date()
+                }
+            },
+            { new: true }
         );
 
-        const momoResult =
-            String(momoStatus.status || "").toUpperCase();
+        if (!claimedOrder) {
+            verificationToken = null;
+            claimedOrderId = null;
+
+            return res.status(409).json({
+                message: "Payment verification is already running or another payment method has been submitted. Please refresh and check again."
+            });
+        }
+
+        const momoStatus = await getPaymentStatus(
+            claimedOrder.paymentReference
+        );
+
+        const momoResult = String(
+            momoStatus.status || ""
+        ).toUpperCase();
 
         if (momoResult === "SUCCESSFUL") {
-            const updatedProduct =
-                await Product.findOneAndUpdate(
-                    {
-                        _id: order.product,
-                        status: "active",
-                        stock: {
-                            $gte: order.quantity
-                        }
-                    },
-                    {
-                        $inc: {
-                            stock: -order.quantity
-                        }
-                    },
-                    {
-                        new: true
+            let updatedProduct = await Product.findOneAndUpdate(
+                {
+                    _id: claimedOrder.product,
+                    status: "active",
+                    stock: { $gte: claimedOrder.quantity },
+                    stockDeductionOrderIds: { $ne: claimedOrder._id }
+                },
+                {
+                    $inc: { stock: -claimedOrder.quantity },
+                    $addToSet: {
+                        stockDeductionOrderIds: claimedOrder._id
                     }
-                );
+                },
+                { new: true }
+            );
 
             if (!updatedProduct) {
+                const alreadyDeducted = await Product.exists({
+                    _id: claimedOrder.product,
+                    stockDeductionOrderIds: claimedOrder._id
+                });
+
+                if (!alreadyDeducted) {
+                    await releaseVerification("uncertain");
+
+                    return res.status(409).json({
+                        message: "MTN reports successful payment, but stock could not be safely deducted. Payment verification requires review."
+                    });
+                }
+
+                updatedProduct = await Product.findById(
+                    claimedOrder.product
+                ).select("stock");
+            }
+
+            // Commit payment only if this request still owns the lock.
+            const paidOrder = await Order.findOneAndUpdate(
+                {
+                    _id: claimedOrder._id,
+                    buyer: buyerId,
+                    status: "pending",
+                    paymentProvider: "mtn_momo",
+                    paymentReference: claimedOrder.paymentReference,
+                    mtnStatusCheckStatus: "checking",
+                    mtnStatusCheckToken: verificationToken,
+                    directPaymentStatus: {
+                        $nin: ["submitted", "confirming", "confirmed"]
+                    }
+                },
+                {
+                    $set: {
+                        paymentStatus: "successful",
+                        status: "paid",
+                        mtnStatusCheckStatus: "idle",
+                        mtnStatusCheckToken: null,
+                        mtnStatusCheckStartedAt: null
+                    }
+                },
+                { new: true }
+            );
+
+            if (!paidOrder) {
+                await releaseVerification("uncertain");
+
                 return res.status(409).json({
-                    message:
-                        "Payment was successful but stock is no longer available"
+                    message: "Payment was reported successful, but the order could not be safely updated. Verification requires review."
                 });
             }
 
-            order.paymentStatus = "successful";
-            order.status = "paid";
+            verificationToken = null;
 
-            await order.save();
+            const finalProduct = updatedProduct || await Product.findById(
+                claimedOrder.product
+            ).select("stock");
 
-            if (updatedProduct.stock === 0) {
-                updatedProduct.status = "sold";
-                await updatedProduct.save();
+            if (finalProduct && finalProduct.stock === 0) {
+                await Product.updateOne(
+                    { _id: claimedOrder.product, stock: 0 },
+                    { $set: { status: "sold" } }
+                );
             }
 
             return res.status(200).json({
                 message: "Payment confirmed successfully",
                 paymentStatus: "successful",
                 orderStatus: "paid",
-                remainingStock: updatedProduct.stock
+                remainingStock: finalProduct ? finalProduct.stock : null
             });
         }
 
-        if (
-            momoResult === "FAILED" ||
-            momoResult === "REJECTED"
-        ) {
-            order.paymentStatus = "failed";
+        if (momoResult === "FAILED" || momoResult === "REJECTED") {
+            const failedOrder = await Order.findOneAndUpdate(
+                {
+                    _id: claimedOrder._id,
+                    paymentReference: claimedOrder.paymentReference,
+                    mtnStatusCheckStatus: "checking",
+                    mtnStatusCheckToken: verificationToken,
+                    status: "pending",
+                    directPaymentStatus: {
+                        $nin: ["submitted", "confirming", "confirmed"]
+                    }
+                },
+                {
+                    $set: {
+                        paymentStatus: "failed",
+                        mtnStatusCheckStatus: "idle",
+                        mtnStatusCheckToken: null,
+                        mtnStatusCheckStartedAt: null
+                    }
+                },
+                { new: true }
+            );
 
-            await order.save();
+            if (!failedOrder) {
+                await releaseVerification("uncertain");
+
+                return res.status(409).json({
+                    message: "The MTN result could not be safely applied. Please check the payment again."
+                });
+            }
+
+            verificationToken = null;
 
             return res.status(200).json({
                 message: "Payment failed",
                 paymentStatus: "failed",
-                orderStatus: order.status
+                orderStatus: failedOrder.status
             });
         }
+
+        // PENDING or another non-final provider result: release the lock.
+        await releaseVerification("idle");
+        verificationToken = null;
 
         return res.status(200).json({
             message: "Payment is still pending",
@@ -324,13 +582,23 @@ const checkOrderPayment = async (req, res) => {
         });
 
     } catch (error) {
-        console.error(
-            "Check order payment error:",
-            error
-        );
+        console.error("Check order payment error:", error);
+
+        // A timeout or unexpected error is not proof of payment failure.
+        // Keep direct payment blocked until MTN can be checked again.
+        if (verificationToken && claimedOrderId) {
+            try {
+                await releaseVerification("uncertain");
+            } catch (releaseError) {
+                console.error(
+                    "Failed to mark MTN verification uncertain:",
+                    releaseError
+                );
+            }
+        }
 
         return res.status(500).json({
-            message: "Failed to check payment status"
+            message: "Payment verification outcome is uncertain. Check the MTN payment status again before using another payment method."
         });
     }
 };
@@ -471,6 +739,22 @@ const submitDirectPayment = async (req, res) => {
             });
         }
 
+        if (["checking", "uncertain"].includes(order.mtnStatusCheckStatus)) {
+            return res.status(409).json({
+                message: "The MTN payment status is still being verified or is uncertain. Check MTN status before submitting direct payment."
+            });
+        }
+
+        if (
+            order.paymentProvider === "mtn_momo" &&
+            order.paymentReference &&
+            order.paymentStatus !== "failed"
+        ) {
+            return res.status(409).json({
+                message: "An MTN MoMo payment attempt already exists. Check its status before submitting another payment method."
+            });
+        }
+
         const seller = await User.findById(order.seller)
             .select("paymentSettings");
 
@@ -498,7 +782,22 @@ const submitDirectPayment = async (req, res) => {
                 status: "pending",
                 directPaymentStatus: {
                     $in: ["not_started", "rejected"]
-                }
+                },
+                $and: [
+                    {
+                        $or: [
+                            { paymentReference: null },
+                            { paymentReference: "" },
+                            { paymentStatus: "failed" }
+                        ]
+                    },
+                    {
+                        $or: [
+                            { mtnStatusCheckStatus: "idle" },
+                            { mtnStatusCheckStatus: { $exists: false } }
+                        ]
+                    }
+                ]
             },
             {
                 $set: {

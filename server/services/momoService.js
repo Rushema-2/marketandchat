@@ -10,8 +10,8 @@ async function getAccessToken() {
     ).toString("base64");
 
     const response = await axios.post(
-    `${MOMO_BASE_URL}/collection/token/`,
-    null,
+        `${MOMO_BASE_URL}/collection/token/`,
+        null,
         {
             headers: {
                 Authorization: `Basic ${credentials}`,
@@ -31,36 +31,44 @@ async function requestToPay({
     externalId,
     payerPhone,
     payerMessage = "Rwhatsapp Market Payment",
-    payeeNote = "Rwhatsapp Market Payment"
+    payeeNote = "Rwhatsapp Market Payment",
+    referenceId: suppliedReferenceId
 }) {
     const accessToken = await getAccessToken();
 
-    const referenceId = crypto.randomUUID();
+    const referenceId = suppliedReferenceId || crypto.randomUUID();
 
-    const response = await axios.post(
-        `${MOMO_BASE_URL}/collection/v1_0/requesttopay`,
-        {
-            amount: String(amount),
-          currency: process.env.MOMO_ENV === "sandbox" ? "EUR" : currency,
-            externalId: String(externalId),
-            payer: {
-                partyIdType: "MSISDN",
-                partyId: String(payerPhone)
+    let response;
+
+    try {
+        response = await axios.post(
+            `${MOMO_BASE_URL}/collection/v1_0/requesttopay`,
+            {
+                amount: String(amount),
+                currency: process.env.MOMO_ENV === "sandbox" ? "EUR" : currency,
+                externalId: String(externalId),
+                payer: {
+                    partyIdType: "MSISDN",
+                    partyId: String(payerPhone)
+                },
+                payerMessage,
+                payeeNote
             },
-            payerMessage,
-            payeeNote
-        },
-        {
-            headers: {
-                Authorization: `Bearer ${accessToken}`,
-                "X-Reference-Id": referenceId,
-                "X-Target-Environment": "sandbox",
-                "Ocp-Apim-Subscription-Key":
-                    process.env.MOMO_SUBSCRIPTION_KEY,
-                "Content-Type": "application/json"
+            {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                    "X-Reference-Id": referenceId,
+                    "X-Target-Environment": "sandbox",
+                    "Ocp-Apim-Subscription-Key":
+                        process.env.MOMO_SUBSCRIPTION_KEY,
+                    "Content-Type": "application/json"
+                }
             }
-        }
-    );
+        );
+    } catch (error) {
+        error.momoRequestAttempted = true;
+        throw error;
+    }
 
     return {
         referenceId,

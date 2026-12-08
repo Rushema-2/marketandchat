@@ -89,6 +89,24 @@ const orderSchema = new mongoose.Schema(
             default: "pending"
         },
 
+        // Prevent MTN verification and direct payment from racing.
+        mtnStatusCheckStatus: {
+            type: String,
+            enum: ["idle", "checking", "uncertain"],
+            default: "idle",
+            index: true
+        },
+
+        mtnStatusCheckToken: {
+            type: String,
+            default: null
+        },
+
+        mtnStatusCheckStartedAt: {
+            type: Date,
+            default: null
+        },
+
         directPaymentProvider: {
             type: String,
             enum: ["mtn_momo", "airtel_money", null],

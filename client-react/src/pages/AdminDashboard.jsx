@@ -7,6 +7,7 @@ const sections = [
   { id: 'overview', label: 'Overview' },
   { id: 'analytics', label: 'Analytics' },
   { id: 'performance', label: 'Performance' },
+  { id: 'payments', label: 'Payments' },
   { id: 'users', label: 'Users' },
   { id: 'products', label: 'Products' },
   { id: 'orders', label: 'Orders' },
@@ -58,6 +59,9 @@ export default function AdminDashboard() {
   const [overview, setOverview] = useState(null)
   const [analytics, setAnalytics] = useState(null)
   const [performanceData, setPerformanceData] = useState(null)
+  const [paymentsData, setPaymentsData] = useState(null)
+  const [promotionChecks, setPromotionChecks] = useState({})
+  const [checkingPromotionId, setCheckingPromotionId] = useState('')
   const [items, setItems] = useState([])
   const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 })
   const [page, setPage] = useState(1)
@@ -104,6 +108,48 @@ export default function AdminDashboard() {
     }
   }, [])
 
+  const loadPayments = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const response = await api.get('/admin/payments')
+      setPaymentsData(response.data)
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not load payment monitoring.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  const checkPromotionPayment = useCallback(async (promotionId) => {
+    setCheckingPromotionId(promotionId)
+    setPromotionChecks((current) => ({
+      ...current,
+      [promotionId]: { loading: true },
+    }))
+
+    try {
+      const response = await api.get(
+        `/admin/payments/promotions/${promotionId}/status`
+      )
+      setPromotionChecks((current) => ({
+        ...current,
+        [promotionId]: { loading: false, data: response.data },
+      }))
+    } catch (err) {
+      setPromotionChecks((current) => ({
+        ...current,
+        [promotionId]: {
+          loading: false,
+          error: err.response?.data?.message ||
+            'Unable to verify payment status with MTN MoMo.',
+        },
+      }))
+    } finally {
+      setCheckingPromotionId('')
+    }
+  }, [])
+
   const loadList = useCallback(async (target, currentPage) => {
     if (target === 'overview') return
     setLoading(true)
@@ -132,13 +178,14 @@ export default function AdminDashboard() {
       if (section === 'overview') loadOverview()
       else if (section === 'analytics') loadAnalytics()
       else if (section === 'performance') loadPerformance()
+      else if (section === 'payments') loadPayments()
       else loadList(section, page)
     })
 
     return () => {
       active = false
     }
-  }, [section, page, loadOverview, loadAnalytics, loadPerformance, loadList])
+  }, [section, page, loadOverview, loadAnalytics, loadPerformance, loadPayments, loadList])
 
   if (!localStorage.getItem('token')) {
     return <Navigate to="/login" replace />
@@ -757,6 +804,440 @@ export default function AdminDashboard() {
     )
   }
 
+
+  function renderPayments() {
+    if (!paymentsData) {
+      return <p className="admin-empty">No payment monitoring data available yet.</p>
+    }
+
+    const orders = paymentsData.orders || {}
+    const promotions = paymentsData.promotions || {}
+    const providerStatuses = orders.providerStatuses || []
+    const directStatuses = orders.directStatuses || []
+    const confirmed = orders.confirmedByCurrency || []
+    const pending = orders.pendingByCurrency || []
+    const directPending = orders.directPendingByCurrency || []
+    const promotionStatuses = promotions.byStatus || []
+    const promotionAmounts = promotions.byCurrencyAndStatus || []
+    const pendingPromotionTracking = promotions.pendingPaymentTracking || []
+    const recentOrders = orders.recent || []
+    const recentPromotions = promotions.recent || []
+    const pendingPromotions = promotions.pending || []
+
+    const countStatus = (items, status) =>
+      Number(items.find((item) => item._id === status)?.count || 0)
+
+    const number = (value) => Number(value || 0).toLocaleString()
+    const referenceText = (value) =>
+      value ? `${String(value).slice(0, 8)}…` : '—'
+
+    const channelLabel = (order) => {
+      if (order.directPaymentStatus === 'confirmed') {
+        const providerLabels = {
+          mtn_momo: 'MTN MoMo',
+          airtel_money: 'Airtel Money',
+        }
+        const provider = providerLabels[order.directPaymentProvider]
+          || order.directPaymentProvider
+          || 'direct payment'
+        return `Seller-confirmed ${provider}`
+      }
+      if (order.paymentStatus === 'successful') return 'MTN MoMo status verified'
+      if (order.directPaymentStatus && order.directPaymentStatus !== 'not_started') {
+        return `Direct payment: ${order.directPaymentStatus}`
+      }
+      if (order.paymentReference) return 'MTN MoMo'
+      return 'No payment reference'
+    }
+
+    return (
+      <div className="admin-payments">
+        <section className="admin-stats-grid">
+          <StatCard
+            label="MTN MoMo successful"
+            value={number(countStatus(providerStatuses, 'successful'))}
+            detail="Provider status recorded as successful"
+          />
+          <StatCard
+            label="MTN MoMo pending"
+            value={number(countStatus(providerStatuses, 'pending'))}
+            detail="Orders with a payment reference"
+          />
+          <StatCard
+            label="Seller-confirmed direct payments"
+            value={number(countStatus(directStatuses, 'confirmed'))}
+            detail="MTN or Airtel confirmed by seller"
+          />
+          <StatCard
+            label="Direct payments submitted"
+            value={number(countStatus(directStatuses, 'submitted'))}
+            detail="Awaiting seller confirmation"
+          />
+          <StatCard
+            label="Direct payments rejected"
+            value={number(countStatus(directStatuses, 'rejected'))}
+            detail="Rejected by seller"
+          />
+          <StatCard
+            label="Promotions active"
+            value={number(countStatus(promotionStatuses, 'active'))}
+            detail="Activated through promotion payment flow"
+          />
+          <StatCard
+            label="Promotions pending"
+            value={number(countStatus(promotionStatuses, 'pending'))}
+            detail="Not yet activated"
+          />
+          <StatCard
+            label="Promotions failed"
+            value={number(countStatus(promotionStatuses, 'failed'))}
+            detail="Promotion payment flow marked failed"
+          />
+        </section>
+
+        <section className="admin-analytics-panel">
+          <h2>Confirmed order payments by currency</h2>
+          <p>Provider-verified MTN MoMo and seller-confirmed direct payments are shown separately.</p>
+          {confirmed.length ? (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Currency</th>
+                    <th>Payment channel</th>
+                    <th>Orders</th>
+                    <th>Order value</th>
+                    <th>Commission</th>
+                    <th>Seller amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {confirmed.map((item) => (
+                    <tr key={`${item._id.currency}-${item._id.channel}`}>
+                      <td>{item._id.currency}</td>
+                      <td>
+                        {item._id.channel === 'seller_confirmed'
+                          ? 'Seller-confirmed direct payment'
+                          : 'MTN MoMo status verified'}
+                      </td>
+                      <td>{number(item.orders)}</td>
+                      <td>{money(item.orderValue, item._id.currency)}</td>
+                      <td>{money(item.commission, item._id.currency)}</td>
+                      <td>{money(item.sellerAmount, item._id.currency)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className="admin-analytics-empty">No confirmed order payments recorded.</p>}
+          <p className="admin-analytics-disclaimer">
+            Order value is not platform revenue. Commission and seller amounts are recorded separately.
+            Each order is counted once in this summary.
+          </p>
+        </section>
+
+        <section className="admin-analytics-panel">
+          <h2>Pending MTN MoMo order payments</h2>
+          <p>Orders with a payment reference whose recorded payment status is still pending.</p>
+          {pending.length ? (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead><tr><th>Currency</th><th>Pending orders</th><th>Pending order value</th></tr></thead>
+                <tbody>
+                  {pending.map((item) => (
+                    <tr key={item._id}>
+                      <td>{item._id}</td>
+                      <td>{number(item.count)}</td>
+                      <td>{money(item.amount, item._id)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className="admin-analytics-empty">No pending MTN MoMo payments.</p>}
+        </section>
+
+        <section className="admin-analytics-panel">
+          <h2>Pending seller-confirmed direct payments</h2>
+          <p>
+            Direct payment references submitted by buyers and awaiting seller confirmation,
+            including confirmations currently being processed.
+          </p>
+          {directPending.length ? (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Currency</th>
+                    <th>Direct payment status</th>
+                    <th>Orders</th>
+                    <th>Pending order value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {directPending.map((item) => (
+                    <tr key={`${item._id.currency}-${item._id.status}`}>
+                      <td>{item._id.currency}</td>
+                      <td><Status value={item._id.status} /></td>
+                      <td>{number(item.count)}</td>
+                      <td>{money(item.amount, item._id.currency)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="admin-analytics-empty">
+              No pending seller-confirmed direct payments.
+            </p>
+          )}
+        </section>
+
+        <section className="admin-analytics-panel">
+          <h2>Promotion payment records</h2>
+          <p>Promotion amounts are separate from order sales and order commission.</p>
+          {promotionAmounts.length ? (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead><tr><th>Currency</th><th>Promotion status</th><th>Count</th><th>Amount</th></tr></thead>
+                <tbody>
+                  {promotionAmounts.map((item) => (
+                    <tr key={`${item._id.currency}-${item._id.status}`}>
+                      <td>{item._id.currency}</td>
+                      <td><Status value={item._id.status} /></td>
+                      <td>{number(item.count)}</td>
+                      <td>{money(item.amount, item._id.currency)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className="admin-analytics-empty">No promotion records found.</p>}
+          <p className="admin-analytics-disclaimer">
+            Promotion status is a lifecycle status, not a separate provider payment status.
+            Active promotions were activated through the promotion payment status flow.
+          </p>
+        </section>
+
+        <section className="admin-analytics-panel">
+          <h2>Recent order payment activity</h2>
+          <p>Latest 20 orders with a provider or direct-payment reference.</p>
+          {recentOrders.length ? (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Order</th>
+                    <th>Product</th>
+                    <th>Buyer</th>
+                    <th>Seller</th>
+                    <th>Amount</th>
+                    <th>Channel</th>
+                    <th>MTN MoMo status</th>
+                    <th>Direct status</th>
+                    <th>Reference</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentOrders.map((order) => (
+                    <tr key={order._id}>
+                      <td title={order._id}>{String(order._id).slice(-8)}</td>
+                      <td>{order.product?.title || 'Product unavailable'}</td>
+                      <td>{personName(order.buyer)}</td>
+                      <td>{personName(order.seller)}</td>
+                      <td>{money(order.totalAmount, order.currency)}</td>
+                      <td>{channelLabel(order)}</td>
+                      <td><Status value={order.paymentStatus} /></td>
+                      <td>
+                        {order.directPaymentStatus && order.directPaymentStatus !== 'not_started'
+                          ? <Status value={order.directPaymentStatus} />
+                          : '—'}
+                      </td>
+                      <td title={order.paymentReference || order.directPaymentReference || ''}>
+                        {referenceText(order.paymentReference || order.directPaymentReference)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className="admin-analytics-empty">No order payment references found.</p>}
+        </section>
+
+        <section className="admin-analytics-panel">
+          <h2>Pending promotion payment tracking</h2>
+          <p>
+            Pending promotions are separated by whether an MTN MoMo transaction
+            reference has been saved. A reference does not prove that payment succeeded.
+          </p>
+          {pendingPromotionTracking.length ? (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Currency</th>
+                    <th>Payment tracking</th>
+                    <th>Promotions</th>
+                    <th>Promotion amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pendingPromotionTracking.map((item) => (
+                    <tr key={`${item._id.currency}-${item._id.referenceState}`}>
+                      <td>{item._id.currency}</td>
+                      <td>
+                        {item._id.referenceState === 'reference_received'
+                          ? 'MTN MoMo reference received — awaiting status'
+                          : 'No saved MTN MoMo transaction reference'}
+                      </td>
+                      <td>{number(item.count)}</td>
+                      <td>{money(item.amount, item._id.currency)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="admin-analytics-empty">No pending promotions found.</p>
+          )}
+        </section>
+
+        <section className="admin-analytics-panel">
+          <h2>Promotion payment reconciliation</h2>
+          <p>
+            Check the provider status for each pending promotion with a saved MTN MoMo
+            reference. This check is read-only and does not activate, fail, or otherwise
+            change the promotion.
+          </p>
+          {pendingPromotions.length ? (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Promotion</th>
+                    <th>Product</th>
+                    <th>Seller</th>
+                    <th>Package</th>
+                    <th>Amount</th>
+                    <th>Reference</th>
+                    <th>Provider result</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pendingPromotions.map((promotion) => {
+                    const check = promotionChecks[promotion._id]
+                    const result = check?.data
+                    const hasReference = Boolean(promotion.transactionId)
+                    return (
+                      <tr key={promotion._id}>
+                        <td title={promotion._id}>
+                          {String(promotion._id).slice(-8)}
+                        </td>
+                        <td>{promotion.product?.title || 'Product unavailable'}</td>
+                        <td>{personName(promotion.seller)}</td>
+                        <td>{promotion.package?.replace('_', ' ') || '—'}</td>
+                        <td>{money(promotion.amount, promotion.currency)}</td>
+                        <td title={promotion.transactionId || ''}>
+                          {referenceText(promotion.transactionId)}
+                        </td>
+                        <td>
+                          {check?.loading
+                            ? 'Checking…'
+                            : result
+                              ? (
+                                <>
+                                  <Status value={result.providerStatus} />
+                                  <div>{result.providerReason || 'No provider reason returned'}</div>
+                                  <small>
+                                    {result.paymentMode === 'sandbox'
+                                      ? 'Sandbox result — not proof of a real payment'
+                                      : 'Live provider response'}
+                                  </small>
+                                  <div><small>Checked: {dateText(result.verifiedAt)}</small></div>
+                                </>
+                              )
+                              : check?.error
+                                ? <span role="alert">{check.error}</span>
+                                : hasReference
+                                  ? 'Not checked yet'
+                                  : 'No saved MTN MoMo reference'}
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="admin-action-button"
+                            disabled={!hasReference || checkingPromotionId === promotion._id}
+                            onClick={() => checkPromotionPayment(promotion._id)}
+                          >
+                            {checkingPromotionId === promotion._id
+                              ? 'Checking…'
+                              : 'Check status'}
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="admin-analytics-empty">No pending promotions to reconcile.</p>
+          )}
+        </section>
+
+        <section className="admin-analytics-panel">
+          <h2>Recent promotion activity</h2>
+          <p>Latest 20 promotion records.</p>
+          {recentPromotions.length ? (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Seller</th>
+                    <th>Package</th>
+                    <th>Amount</th>
+                    <th>Provider</th>
+                    <th>Status</th>
+                    <th>Transaction</th>
+                    <th>Created</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentPromotions.map((promotion) => (
+                    <tr key={promotion._id}>
+                      <td>{promotion.product?.title || 'Product unavailable'}</td>
+                      <td>{personName(promotion.seller)}</td>
+                      <td>{promotion.package?.replace('_', ' ') || '—'}</td>
+                      <td>{money(promotion.amount, promotion.currency)}</td>
+                      <td>{promotion.paymentProvider || '—'}</td>
+                      <td><Status value={promotion.status} /></td>
+                      <td title={promotion.transactionId || ''}>{referenceText(promotion.transactionId)}</td>
+                      <td>{dateText(promotion.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className="admin-analytics-empty">No promotion records found.</p>}
+        </section>
+
+        <p className="admin-performance-note">
+          This page is read-only. Seller-confirmed payments mean the seller confirmed receipt;
+          they are not independently verified by the payment provider. Payment totals are grouped
+          by currency and are not combined across currencies.
+        </p>
+
+        <p className="admin-analytics-disclaimer">
+          Last refreshed: {paymentsData.generatedAt
+            ? new Date(paymentsData.generatedAt).toLocaleString()
+            : 'Not available'}
+        </p>
+      </div>
+    )
+  }
+
   function renderContent() {
     if (loading) return <p className="admin-empty">Loading data…</p>
     if (error) return <div className="admin-error" role="alert">{error}</div>
@@ -788,6 +1269,7 @@ export default function AdminDashboard() {
 
     if (section === 'analytics') return renderAnalytics()
     if (section === 'performance') return renderPerformance()
+    if (section === 'payments') return renderPayments()
     if (!items.length) return <p className="admin-empty">No data available in this section.</p>
     if (section === 'users') return renderUsers()
     if (section === 'products') return renderProducts()
@@ -831,14 +1313,22 @@ export default function AdminDashboard() {
             <div><span className="admin-eyebrow">NR NEXUS ADMIN</span><h1>{currentLabel}</h1>
               <p>Monitor platform performance and activity.</p></div>
             <button type="button" className="admin-refresh" disabled={loading}
-              onClick={() => section === 'overview' ? loadOverview() : section === 'analytics' ? loadAnalytics() : section === 'performance' ? loadPerformance() : loadList(section, page)}>
+              onClick={() => section === 'overview'
+                ? loadOverview()
+                : section === 'analytics'
+                  ? loadAnalytics()
+                  : section === 'performance'
+                    ? loadPerformance()
+                    : section === 'payments'
+                      ? loadPayments()
+                      : loadList(section, page)}>
               Refresh
             </button>
           </div>
 
           {renderContent()}
 
-          {section !== 'overview' && pagination.pages > 1 && (
+          {!['overview', 'analytics', 'performance', 'payments'].includes(section) && pagination.pages > 1 && (
             <div className="admin-pagination">
               <span>{pagination.total} records · Page {pagination.page} of {pagination.pages}</span>
               <div>

@@ -6,6 +6,8 @@ const {
     getOverview,
     getAnalytics,
     getPerformance,
+    getPayments,
+    checkAdminPromotionPaymentStatus,
     getUsers,
     updateSellerVerification,
     getProducts,
@@ -27,6 +29,11 @@ router.use(authMiddleware, adminMiddleware);
 router.get("/overview", getOverview);
 router.get("/analytics", getAnalytics);
 router.get("/performance", getPerformance);
+router.get("/payments", getPayments);
+router.get(
+    "/payments/promotions/:id/status",
+    checkAdminPromotionPaymentStatus
+);
 router.get("/users", getUsers);
 router.patch("/users/:id/verification", updateSellerVerification);
 router.get("/products", getProducts);

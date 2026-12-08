@@ -13,6 +13,7 @@ async function getAccessToken() {
         `${MOMO_BASE_URL}/collection/token/`,
         null,
         {
+            timeout: 10000,
             headers: {
                 Authorization: `Basic ${credentials}`,
                 "Ocp-Apim-Subscription-Key":
@@ -33,11 +34,12 @@ async function getPaymentStatus(referenceId) {
     const accessToken = await getAccessToken();
 
     const response = await axios.get(
-        `${MOMO_BASE_URL}/collection/v1_0/requesttopay/${referenceId}`,
+        `${MOMO_BASE_URL}/collection/v1_0/requesttopay/${encodeURIComponent(referenceId)}`,
         {
+            timeout: 15000,
             headers: {
                 Authorization: `Bearer ${accessToken}`,
-                "X-Target-Environment": "sandbox",
+                "X-Target-Environment": process.env.MOMO_TARGET_ENVIRONMENT || "sandbox",
                 "Ocp-Apim-Subscription-Key":
                     process.env.MOMO_SUBSCRIPTION_KEY
             }

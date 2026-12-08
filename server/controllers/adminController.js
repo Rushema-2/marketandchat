@@ -4,6 +4,8 @@ const Order = require("../models/Order");
 const Review = require("../models/Review");
 const Service = require("../models/Service");
 const Video = require("../models/Video");
+const Promotion = require("../models/Promotion");
+const { getPaymentStatus } = require("../services/momoPaymentStatusService");
 
 const getPerformance = async (req, res) => {
     try {
@@ -657,6 +659,308 @@ const getVideos = async (req, res) => {
 };
 
 
+
+const getPayments = async (req, res) => {
+    try {
+        const [
+            orderSummary,
+            promotionSummary,
+            recentOrders,
+            recentPromotions,
+            pendingPromotions
+        ] = await Promise.all([
+            Order.aggregate([
+                {
+                    $facet: {
+                        providerStatuses: [
+                            {
+                                $match: {
+                                    paymentReference: { $exists: true, $nin: [null, ""] }
+                                }
+                            },
+                            {
+                                $group: {
+                                    _id: "$paymentStatus",
+                                    count: { $sum: 1 }
+                                }
+                            }
+                        ],
+                        directStatuses: [
+                            {
+                                $match: {
+                                    directPaymentReference: { $exists: true, $nin: [null, ""] }
+                                }
+                            },
+                            {
+                                $group: {
+                                    _id: "$directPaymentStatus",
+                                    count: { $sum: 1 }
+                                }
+                            }
+                        ],
+                        confirmedByCurrency: [
+                            {
+                                $match: {
+                                    $or: [
+                                        { paymentStatus: "successful" },
+                                        { directPaymentStatus: "confirmed" }
+                                    ]
+                                }
+                            },
+                            {
+                                $addFields: {
+                                    monitoringChannel: {
+                                        $cond: [
+                                            { $eq: ["$directPaymentStatus", "confirmed"] },
+                                            "seller_confirmed",
+                                            "mtn_momo_verified"
+                                        ]
+                                    }
+                                }
+                            },
+                            {
+                                $group: {
+                                    _id: {
+                                        currency: { $ifNull: ["$currency", "RWF"] },
+                                        channel: "$monitoringChannel"
+                                    },
+                                    orders: { $sum: 1 },
+                                    orderValue: { $sum: "$totalAmount" },
+                                    commission: { $sum: "$commissionAmount" },
+                                    sellerAmount: { $sum: "$sellerAmount" }
+                                }
+                            },
+                            { $sort: { "_id.currency": 1, "_id.channel": 1 } }
+                        ],
+                        pendingByCurrency: [
+                            {
+                                $match: {
+                                    paymentStatus: "pending",
+                                    paymentReference: { $exists: true, $nin: [null, ""] }
+                                }
+                            },
+                            {
+                                $group: {
+                                    _id: { $ifNull: ["$currency", "RWF"] },
+                                    count: { $sum: 1 },
+                                    amount: { $sum: "$totalAmount" }
+                                }
+                            }
+                        ],
+                        directPendingByCurrency: [
+                            {
+                                $match: {
+                                    status: "pending",
+                                    directPaymentReference: {
+                                        $exists: true,
+                                        $nin: [null, ""]
+                                    },
+                                    directPaymentStatus: {
+                                        $in: ["submitted", "confirming"]
+                                    }
+                                }
+                            },
+                            {
+                                $group: {
+                                    _id: {
+                                        currency: { $ifNull: ["$currency", "RWF"] },
+                                        status: "$directPaymentStatus"
+                                    },
+                                    count: { $sum: 1 },
+                                    amount: { $sum: "$totalAmount" }
+                                }
+                            },
+                            {
+                                $sort: {
+                                    "_id.currency": 1,
+                                    "_id.status": 1
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]),
+            Promotion.aggregate([
+                {
+                    $facet: {
+                        byStatus: [
+                            {
+                                $group: {
+                                    _id: "$status",
+                                    count: { $sum: 1 }
+                                }
+                            }
+                        ],
+                        byCurrencyAndStatus: [
+                            {
+                                $group: {
+                                    _id: {
+                                        currency: { $ifNull: ["$currency", "RWF"] },
+                                        status: "$status"
+                                    },
+                                    count: { $sum: 1 },
+                                    amount: { $sum: "$amount" }
+                                }
+                            },
+                            { $sort: { "_id.currency": 1, "_id.status": 1 } }
+                        ],
+                        pendingPaymentTracking: [
+                            {
+                                $match: {
+                                    status: "pending"
+                                }
+                            },
+                            {
+                                $group: {
+                                    _id: {
+                                        currency: { $ifNull: ["$currency", "RWF"] },
+                                        referenceState: {
+                                            $cond: [
+                                                {
+                                                    $and: [
+                                                        { $ne: ["$transactionId", null] },
+                                                        { $ne: ["$transactionId", ""] }
+                                                    ]
+                                                },
+                                                "reference_received",
+                                                "reference_missing"
+                                            ]
+                                        }
+                                    },
+                                    count: { $sum: 1 },
+                                    amount: { $sum: "$amount" }
+                                }
+                            },
+                            { $sort: { "_id.currency": 1, "_id.referenceState": 1 } }
+                        ]
+                    }
+                }
+            ]),
+            Order.find({
+                $or: [
+                    {
+                        paymentReference: {
+                            $exists: true,
+                            $nin: [null, ""]
+                        }
+                    },
+                    {
+                        directPaymentReference: {
+                            $exists: true,
+                            $nin: [null, ""]
+                        }
+                    }
+                ]
+            })
+                .populate("buyer", "firstName lastName email")
+                .populate("seller", "firstName lastName email")
+                .populate("product", "title")
+                .sort({ updatedAt: -1 })
+                .limit(20)
+                .lean(),
+            Promotion.find()
+                .populate("seller", "firstName lastName email")
+                .populate("product", "title")
+                .sort({ updatedAt: -1 })
+                .limit(20)
+                .lean(),
+            Promotion.find({ status: "pending" })
+                .select("_id product seller package amount currency paymentProvider transactionId status createdAt updatedAt")
+                .populate("seller", "firstName lastName email")
+                .populate("product", "title")
+                .sort({ createdAt: -1 })
+                .lean()
+        ]);
+
+        return res.status(200).json({
+            orders: {
+                ...(orderSummary[0] || {}),
+                recent: recentOrders
+            },
+            promotions: {
+                ...(promotionSummary[0] || {}),
+                recent: recentPromotions,
+                pending: pendingPromotions
+            },
+            generatedAt: new Date().toISOString()
+        });
+    } catch (error) {
+        console.error("Admin payment monitoring error:", error.message);
+        return res.status(500).json({
+            message: "Unable to load payment monitoring"
+        });
+    }
+};
+
+const checkAdminPromotionPaymentStatus = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const mongoose = require("mongoose");
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Invalid promotion ID" });
+        }
+
+        const promotion = await Promotion.findById(id)
+            .select("_id status transactionId paymentProvider amount currency")
+            .lean();
+
+        if (!promotion) {
+            return res.status(404).json({ message: "Promotion not found" });
+        }
+
+        if (promotion.status !== "pending") {
+            return res.status(409).json({
+                message: "Only pending promotions can be reconciled here",
+                promotionStatus: promotion.status
+            });
+        }
+
+        if (!promotion.transactionId) {
+            return res.status(409).json({
+                message: "No saved MTN MoMo transaction reference exists",
+                promotionStatus: promotion.status
+            });
+        }
+
+        if (promotion.paymentProvider !== "mtn_momo") {
+            return res.status(409).json({
+                message: "This promotion does not have an MTN MoMo payment provider",
+                paymentProvider: promotion.paymentProvider || null
+            });
+        }
+
+        const providerResult = await getPaymentStatus(promotion.transactionId);
+        const targetEnvironment =
+            process.env.MOMO_TARGET_ENVIRONMENT || "sandbox";
+        const paymentMode =
+            targetEnvironment === "sandbox" ? "sandbox" : "live";
+
+        return res.status(200).json({
+            promotionId: promotion._id,
+            promotionStatus: promotion.status,
+            transactionId: promotion.transactionId,
+            paymentProvider: promotion.paymentProvider,
+            amount: promotion.amount,
+            currency: promotion.currency || "RWF",
+            providerStatus: providerResult?.status || "unknown",
+            providerReason: providerResult?.reason || providerResult?.message || null,
+            financialTransactionId: providerResult?.financialTransactionId || null,
+            paymentMode,
+            verifiedAt: new Date().toISOString(),
+            readOnly: true
+        });
+    } catch (error) {
+        console.error("Admin promotion payment reconciliation error:", error.message);
+        return res.status(502).json({
+            message: error.response?.data?.message ||
+                "Unable to retrieve payment status from MTN MoMo",
+            providerStatus: "unavailable",
+            readOnly: true
+        });
+    }
+};
+
 const updateStatus = async (req, res, Model, allowedStatuses, label) => {
     try {
         const { id } = req.params;
@@ -709,6 +1013,8 @@ const updateReviewStatus = (req, res) =>
 
 module.exports = {
     getPerformance,
+    getPayments,
+    checkAdminPromotionPaymentStatus,
     getAnalytics,
     getOverview,
     getUsers,

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { registerUser } from '../services/authService'
 
-export default function Register({ onLogin }) {
+export default function Register({ onLogin, onClose }) {
   const [form, setForm] = useState({
     firstName: '',
     lastName: '',
@@ -68,7 +68,17 @@ export default function Register({ onLogin }) {
   }
 
   return (
-    <main className="login-page">
+    <main className={onClose ? "login-page auth-overlay-page" : "login-page"}>
+      {onClose && (
+        <button
+          type="button"
+          className="auth-overlay-close"
+          onClick={onClose}
+          aria-label="Close sign up"
+        >
+          ×
+        </button>
+      )}
       <header className="brand">
         <img src="/nr-nexus-logo.png" alt="NR Nexus logo" style={{ width: 58, height: 58, objectFit: "contain" }} />
         <div>
