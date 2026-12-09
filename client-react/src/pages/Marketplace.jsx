@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api'
-import NotificationBell from '../components/NotificationBell'
+import ResponsiveNavigation from '../components/ResponsiveNavigation'
 import VerifiedSellerBadge from '../components/VerifiedSellerBadge'
 import './Marketplace.css'
 
@@ -146,41 +146,9 @@ function Marketplace() {
     return matchesSearch && matchesCategory
   })
 
-  function logout() {
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
-    navigate('/')
-  }
-
   return (
     <main className="marketplace-page">
-      <header className="market-header">
-        <a className="market-brand" href="/marketplace">
-          <img className="market-logo-image" src="/nr-nexus-logo.png" alt="NR Nexus logo" />
-          <span>
-            <strong>NR Nexus</strong>
-            <small>Chat. Share. Trade together.</small>
-          </span>
-        </a>
-
-        <nav className="market-nav" aria-label="Main navigation">
-          <a className="active" href="/marketplace">Marketplace</a>
-          <a href="/services">Services</a>
-          <a href="/tv">NEXUS TV</a>
-          <a href="/messages">Messages</a>
-          <a href="/favorites">❤️ Favorites</a>
-          <NotificationBell />
-          <a href="/my-orders">My orders</a>
-          <a href="/referrals">Referrals &amp; Rewards</a>
-          <a href="/my-products">My products</a>
-          <a href="/profile">My Profile</a>
-          <a href="/seller-dashboard">Seller Dashboard</a>
-        </nav>
-
-        <button className="logout-button" onClick={logout}>
-          Sign out
-        </button>
-      </header>
+      <ResponsiveNavigation activePath="/marketplace" />
 
       <section className="market-hero">
         <p className="market-eyebrow">YOUR LOCAL MARKETPLACE</p>

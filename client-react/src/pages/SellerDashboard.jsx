@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import api from '../api'
+import ResponsiveNavigation from '../components/ResponsiveNavigation'
 import './Workspace.css'
 import './SellerDashboard.css'
 
@@ -386,18 +387,7 @@ export default function SellerDashboard() {
 
   return (
     <main className="workspace-page">
-      <header className="workspace-header">
-        <a className="workspace-brand" href="/marketplace">NR Nexus</a>
-        <nav className="workspace-nav">
-          <a href="/marketplace">Marketplace</a>
-          <a href="/favorites">Favorites</a>
-          <a href="/messages">Messages</a>
-          <a href="/notifications">Notifications</a>
-          <a href="/my-orders">My Orders</a>
-          <a href="/my-products">My Products</a>
-          <a className="active" href="/seller-dashboard">Seller Dashboard</a>
-        </nav>
-      </header>
+      <ResponsiveNavigation activePath="/seller-dashboard" />
 
       <section className="workspace-content seller-dashboard-content">
         <div className="workspace-title">

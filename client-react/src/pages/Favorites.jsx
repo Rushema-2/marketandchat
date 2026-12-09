@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import api from '../api'
-import NotificationBell from '../components/NotificationBell'
+import ResponsiveNavigation from '../components/ResponsiveNavigation'
 import './Marketplace.css'
 import './Favorites.css'
 
@@ -78,36 +78,9 @@ function Favorites() {
     }
   }
 
-  function logout() {
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
-    window.location.href = '/'
-  }
-
   return (
     <main className="marketplace-page">
-      <header className="market-header">
-        <a className="market-brand" href="/marketplace">
-          <img src="/nr-nexus-logo.png" alt="NR Nexus logo" style={{ width: 42, height: 42, objectFit: "contain" }} />
-          <span>
-            <strong>NR Nexus</strong>
-            <small>Chat. Share. Trade together.</small>
-          </span>
-        </a>
-
-        <nav className="market-nav" aria-label="Main navigation">
-          <a href="/marketplace">Marketplace</a>
-          <a href="/messages">Messages</a>
-          <a className="active" href="/favorites">❤️ Favorites</a>
-          <NotificationBell />
-          <a href="/my-orders">My orders</a>
-          <a href="/my-products">My products</a>
-        </nav>
-
-        <button className="logout-button" onClick={logout}>
-          Sign out
-        </button>
-      </header>
+      <ResponsiveNavigation activePath="/favorites" />
 
       <section className="favorites-heading">
         <p className="market-eyebrow">YOUR SAVED PRODUCTS</p>
