@@ -161,6 +161,10 @@ let currentCallType = null;
 let currentCallUserId = null;
 let currentCallSocketId = null;
 let pendingIceCandidates = [];
+let pendingRemoteIceCandidates = [];
+let iceSignalingReady = false;
+let incomingCallAttempt = 0;
+let outgoingCallAttempt = 0;
 
 if (endCallButton) {
     endCallButton.addEventListener("click", () => {
@@ -178,6 +182,15 @@ if (endCallButton) {
 
 function cleanupCall() {
     console.log("Cleaning up call...");
+
+    // Invalidate incoming-call setup still waiting on async work.
+    incomingCallAttempt += 1;
+    outgoingCallAttempt += 1;
+
+    // Never reuse ICE candidates from a previous call.
+    pendingIceCandidates = [];
+    pendingRemoteIceCandidates = [];
+    iceSignalingReady = false;
 
     if (localStream) {
         localStream.getTracks().forEach(track => track.stop());
@@ -197,8 +210,8 @@ function cleanupCall() {
         remoteVideo.srcObject = null;
 
         if (remoteAudio) {
-    remoteAudio.srcObject = null;
-}
+            remoteAudio.srcObject = null;
+        }
     }
 
     currentCallType = null;
@@ -226,91 +239,81 @@ const rtcConfig = {
 // CREATE PEER CONNECTION
 // ===============================
 
-function createPeerConnection() {
+// Send locally generated ICE candidates only after the server
+// has established the socket-to-socket call pairing.
+function flushPendingIceCandidates() {
+    if (!iceSignalingReady || !currentCallSocketId || !socket) {
+        return;
+    }
 
-    const pc =
-        new RTCPeerConnection(rtcConfig);
+    const destinationSocketId = currentCallSocketId;
+    const candidates = pendingIceCandidates.splice(0);
+
+    candidates.forEach(candidate => {
+        socket.emit("iceCandidate", {
+            candidate,
+            targetSocketId: destinationSocketId
+        });
+    });
+
+    if (candidates.length > 0) {
+        console.log("Flushed local ICE candidates:", candidates.length);
+    }
+}
+
+function createPeerConnection(targetSocketId = null) {
+    const pc = new RTCPeerConnection(rtcConfig);
 
     pc.onicecandidate = (event) => {
+        if (!event.candidate) return;
+        if (peerConnection !== pc) return;
 
-        if (!event.candidate) {
-            return;
-        }
+        const destinationSocketId =
+            targetSocketId || currentCallSocketId;
 
-        console.log(
-            "ICE candidate:",
-            event.candidate
-        );
-
-        if (!currentCallSocketId) {
+        if (!destinationSocketId || !iceSignalingReady) {
             pendingIceCandidates.push(event.candidate);
-            console.log("ICE candidate queued");
+            console.log("ICE candidate queued until signaling is ready");
             return;
         }
 
         socket.emit("iceCandidate", {
             candidate: event.candidate,
-            targetSocketId: currentCallSocketId
+            targetSocketId: destinationSocketId
         });
     };
 
+    pc.ontrack = (event) => {
+        if (peerConnection !== pc) return;
 
-   pc.ontrack = (event) => {
+        console.log("Remote stream received:", event.streams);
 
-    console.log(
-        "Remote stream received:",
-        event.streams
-    );
+        if (!event.streams || !event.streams[0]) {
+            console.error("No remote stream received");
+            return;
+        }
 
-    if (!event.streams || !event.streams[0]) {
-        console.error("No remote stream received");
-        return;
-    }
+        const remoteStream = event.streams[0];
 
-    const remoteStream = event.streams[0];
-
-    // Audio call
-    if (remoteAudio) {
-        remoteAudio.srcObject = remoteStream;
-
-        remoteAudio.play()
-            .then(() => {
-                console.log("Remote audio playback started");
-            })
-            .catch(error => {
-                console.error(
-                    "Remote audio playback failed:",
-                    error
-                );
+        if (remoteAudio) {
+            remoteAudio.srcObject = remoteStream;
+            remoteAudio.play().catch(error => {
+                console.error("Remote audio playback failed:", error);
             });
-    }
+        }
 
-    // Video call
-    if (remoteVideo) {
-        remoteVideo.srcObject = remoteStream;
-    }
-};
-
-
-    pc.onconnectionstatechange = () => {
-
-        console.log(
-            "WebRTC connection state:",
-            pc.connectionState
-        );
-
-        if (
-            pc.connectionState === "failed" ||
-            pc.connectionState === "disconnected" ||
-            pc.connectionState === "closed"
-        ) {
-
-            console.log(
-                "WebRTC connection ended"
-            );
+        if (remoteVideo) {
+            remoteVideo.srcObject = remoteStream;
         }
     };
 
+    pc.onconnectionstatechange = () => {
+        console.log("WebRTC connection state:", pc.connectionState);
+
+        if (["failed", "disconnected", "closed"].includes(pc.connectionState)) {
+            console.log("WebRTC connection ended");
+        }
+    };
 
     return pc;
 }
@@ -355,85 +358,83 @@ async function getAudioStream() {
 // ===============================
 
 async function startAudioCall(targetUserId) {
-
-    console.log(
-        "Starting audio call to:",
-        targetUserId
-    );
+    console.log("Starting audio call to:", targetUserId);
 
     if (!targetUserId) {
-
-        console.error(
-            "No target user ID"
-        );
-
+        console.error("No target user ID");
         return;
     }
 
-
-    currentCallType =
-        "audio";
-
-    currentCallUserId =
-        targetUserId;
-
-
-    localStream =
-        await getAudioStream();
-
-    if (!localStream) {
+    if (peerConnection || localStream || currentCallType) {
+        console.warn("A call is already in progress.");
         return;
     }
 
+    const conversationId = currentConversationId;
 
-    peerConnection =
-        createPeerConnection();
+    if (!conversationId) {
+        alert("Please select a conversation first.");
+        return;
+    }
 
+    const attemptId = ++outgoingCallAttempt;
 
-    localStream
-        .getTracks()
-        .forEach(
-            (track) => {
+    currentCallType = "audio";
+    currentCallUserId = String(targetUserId);
 
-                peerConnection.addTrack(
-                    track,
-                    localStream
-                );
+    try {
+        const stream = await getAudioStream();
 
-            }
-        );
+        if (attemptId !== outgoingCallAttempt) {
+            stream?.getTracks().forEach(track => track.stop());
+            return;
+        }
 
+        if (!stream) {
+            cleanupCall();
+            if (callStatus) callStatus.innerText = "Microphone access required";
+            return;
+        }
 
-    callContainer.classList.remove(
-        "hidden"
-    );
+        localStream = stream;
 
-    callStatus.innerText =
-        "Calling...";
+        const pc = createPeerConnection();
+        peerConnection = pc;
 
+        stream.getTracks().forEach(track => {
+            pc.addTrack(track, stream);
+        });
 
-    const offer =
-        await peerConnection.createOffer();
+        if (callContainer) callContainer.classList.remove("hidden");
+        if (callStatus) callStatus.innerText = "Calling...";
 
-    await peerConnection.setLocalDescription(
-        offer
-    );
+        const offer = await pc.createOffer();
 
+        if (attemptId !== outgoingCallAttempt || peerConnection !== pc) {
+            return;
+        }
 
-    console.log(
-        "Sending call offer"
-    );
+        await pc.setLocalDescription(offer);
 
+        if (attemptId !== outgoingCallAttempt || peerConnection !== pc) {
+            return;
+        }
 
-    socket.emit(
-        "callOffer",
-        {
+        console.log("Sending audio call offer");
+
+        socket.emit("callOffer", {
             targetUserId,
-            conversationId: currentConversationId,
+            conversationId,
             offer,
             callType: "audio"
-        }
-    );
+        });
+    } catch (error) {
+        if (attemptId !== outgoingCallAttempt) return;
+
+        console.error("Audio call error:", error);
+        cleanupCall();
+        if (callStatus) callStatus.innerText = "Audio call failed";
+    }
 }
 
 async function startVideoCall(targetUserId) {
@@ -444,54 +445,74 @@ async function startVideoCall(targetUserId) {
         return;
     }
 
+    if (peerConnection || localStream || currentCallType) {
+        console.warn("A call is already in progress.");
+        return;
+    }
+
+    const conversationId = currentConversationId;
+
+    if (!conversationId) {
+        alert("Please select a conversation first.");
+        return;
+    }
+
+    const attemptId = ++outgoingCallAttempt;
+
     currentCallType = "video";
     currentCallUserId = String(targetUserId);
 
     try {
-        localStream = await navigator.mediaDevices.getUserMedia({
+        const stream = await navigator.mediaDevices.getUserMedia({
             audio: true,
             video: true
         });
 
-        console.log("Camera and microphone OK");
+        if (attemptId !== outgoingCallAttempt) {
+            stream.getTracks().forEach(track => track.stop());
+            return;
+        }
+
+        localStream = stream;
 
         if (localVideo) {
-            localVideo.srcObject = localStream;
+            localVideo.srcObject = stream;
         }
 
-        peerConnection = createPeerConnection();
+        const pc = createPeerConnection();
+        peerConnection = pc;
 
-        localStream.getTracks().forEach(track => {
-            peerConnection.addTrack(track, localStream);
+        stream.getTracks().forEach(track => {
+            pc.addTrack(track, stream);
         });
 
-        if (callContainer) {
-            callContainer.classList.remove("hidden");
+        if (callContainer) callContainer.classList.remove("hidden");
+        if (callStatus) callStatus.innerText = "Calling...";
+
+        const offer = await pc.createOffer();
+
+        if (attemptId !== outgoingCallAttempt || peerConnection !== pc) {
+            return;
         }
 
-        if (callStatus) {
-            callStatus.innerText = "Calling...";
+        await pc.setLocalDescription(offer);
+
+        if (attemptId !== outgoingCallAttempt || peerConnection !== pc) {
+            return;
         }
-
-        const offer = await peerConnection.createOffer();
-
-        await peerConnection.setLocalDescription(offer);
 
         socket.emit("callOffer", {
             targetUserId,
-            conversationId: currentConversationId,
+            conversationId,
             offer,
             callType: "video"
         });
-
     } catch (error) {
+        if (attemptId !== outgoingCallAttempt) return;
+
         console.error("Video call error:", error);
-
-        if (callStatus) {
-            callStatus.innerText = "Video call failed";
-        }
-
         cleanupCall();
+        if (callStatus) callStatus.innerText = "Video call failed";
     }
 }
 
@@ -898,6 +919,10 @@ function connectSocket() {
                 return;
             }
 
+            // Track this incoming call so stale async work cannot
+            // interfere with a newer call.
+            const callAttemptId = ++incomingCallAttempt;
+
             currentCallType =
                 data.callType || "audio";
 
@@ -934,81 +959,111 @@ function connectSocket() {
                     }
                 );
 
-                callContainer.classList.add(
-                    "hidden"
-                );
+                cleanupCall();
 
                 return;
             }
 
+            let incomingStream = null;
+            let incomingPeerConnection = null;
+
+            const isCurrentIncomingAttempt = () =>
+                callAttemptId === incomingCallAttempt &&
+                currentCallSocketId === String(data.callId);
+
+            const disposeStaleIncomingAttempt = () => {
+                if (incomingStream) {
+                    incomingStream.getTracks().forEach(track => track.stop());
+
+                    if (localStream === incomingStream) {
+                        localStream = null;
+                    }
+                }
+
+                if (incomingPeerConnection) {
+                    incomingPeerConnection.close();
+
+                    if (peerConnection === incomingPeerConnection) {
+                        peerConnection = null;
+                    }
+                }
+            };
+
             try {
+                incomingStream = await getAudioStream();
 
-                localStream =
-                    await getAudioStream();
-
-                if (!localStream) {
+                if (!isCurrentIncomingAttempt()) {
+                    if (incomingStream) {
+                        incomingStream.getTracks().forEach(track => track.stop());
+                    }
                     return;
                 }
 
-                peerConnection =
-                    createPeerConnection();
+                if (!incomingStream) {
+                    socket.emit("rejectCall", {
+                        callerSocketId: data.callId
+                    });
 
-                localStream
-                    .getTracks()
-                    .forEach(
-                        (track) => {
+                    cleanupCall();
+                    return;
+                }
 
-                            peerConnection.addTrack(
-                                track,
-                                localStream
-                            );
+                localStream = incomingStream;
 
-                        }
-                    );
+                incomingPeerConnection = createPeerConnection(data.callId);
+                peerConnection = incomingPeerConnection;
 
-                await peerConnection.setRemoteDescription(
-                    new RTCSessionDescription(
-                        data.offer
-                    )
+                incomingStream.getTracks().forEach(track => {
+                    incomingPeerConnection.addTrack(track, incomingStream);
+                });
+
+                await incomingPeerConnection.setRemoteDescription(
+                    new RTCSessionDescription(data.offer)
                 );
 
-                const answer =
-                    await peerConnection.createAnswer();
+                if (!isCurrentIncomingAttempt()) {
+                    disposeStaleIncomingAttempt();
+                    return;
+                }
 
-                await peerConnection.setLocalDescription(
+                const answer = await incomingPeerConnection.createAnswer();
+
+                if (!isCurrentIncomingAttempt()) {
+                    disposeStaleIncomingAttempt();
+                    return;
+                }
+
+                await incomingPeerConnection.setLocalDescription(answer);
+
+                if (!isCurrentIncomingAttempt()) {
+                    disposeStaleIncomingAttempt();
+                    return;
+                }
+
+                socket.emit("acceptCall", {
+                    callerSocketId: data.callId,
                     answer
-                );
+                });
 
-                socket.emit(
-                    "acceptCall",
-                    {
-                        callerSocketId:
-                            data.callId,
+                iceSignalingReady = true;
+                flushPendingIceCandidates();
 
-                        answer
-                    }
-                );
-
-                callStatus.innerText =
-                    "Call connected";
+                callStatus.innerText = "Call connected";
 
             } catch (error) {
+                console.error("Accept call error:", error);
 
-                console.error(
-                    "Accept call error:",
-                    error
-                );
+                if (isCurrentIncomingAttempt()) {
+                    callStatus.innerText = "Call failed";
 
-                callStatus.innerText =
-                    "Call failed";
+                    socket.emit("rejectCall", {
+                        callerSocketId: data.callId
+                    });
 
-                socket.emit(
-                    "rejectCall",
-                    {
-                        callerSocketId:
-                            data.callId
-                    }
-                );
+                    cleanupCall();
+                } else {
+                    disposeStaleIncomingAttempt();
+                }
             }
         }
     );
@@ -1021,78 +1076,69 @@ function connectSocket() {
     socket.on(
         "callAccepted",
         async (data) => {
+            console.log("Call accepted:", data);
 
-            console.log(
-                "Call accepted:",
-                data
-            );
-
-            if (data.targetSocketId) {
-    currentCallSocketId =
-        String(data.targetSocketId);
-
-    console.log(
-        "TARGET SOCKET ID:",
-        currentCallSocketId
-    );
-
-    if (pendingIceCandidates.length > 0) {
-        console.log(
-            "Flushing queued ICE candidates:",
-            pendingIceCandidates.length
-        );
-
-        pendingIceCandidates.forEach(candidate => {
-            socket.emit("iceCandidate", {
-                candidate,
-                targetSocketId: currentCallSocketId
-            });
-        });
-
-        pendingIceCandidates = [];
-    }
-}
+            const pc = peerConnection;
+            const attemptId = outgoingCallAttempt;
 
             if (
                 !data ||
+                !data.targetSocketId ||
                 !data.answer ||
-                !peerConnection
+                !pc ||
+                !["audio", "video"].includes(currentCallType)
             ) {
-                console.error(
-                    "Invalid callAccepted data"
-                );
-
+                console.error("Invalid or outdated callAccepted event");
                 return;
             }
 
+            currentCallSocketId = String(data.targetSocketId);
+
             try {
-
-                await peerConnection.setRemoteDescription(
-                    new RTCSessionDescription(
-                        data.answer
-                    )
+                await pc.setRemoteDescription(
+                    new RTCSessionDescription(data.answer)
                 );
 
-                callStatus.innerText =
-                    "Call connected";
+                if (
+                    peerConnection !== pc ||
+                    outgoingCallAttempt !== attemptId
+                ) {
+                    return;
+                }
 
-                console.log(
-                    "Remote answer applied"
-                );
+                while (pendingRemoteIceCandidates.length > 0) {
+                    const candidate = pendingRemoteIceCandidates.shift();
+
+                    await pc.addIceCandidate(
+                        new RTCIceCandidate(candidate)
+                    );
+
+                    if (
+                        peerConnection !== pc ||
+                        outgoingCallAttempt !== attemptId
+                    ) {
+                        return;
+                    }
+                }
+
+                iceSignalingReady = true;
+                flushPendingIceCandidates();
+
+                callStatus.innerText = "Call connected";
+                console.log("Remote answer and queued ICE candidates applied");
 
             } catch (error) {
-
-                console.error(
-                    "Call accepted error:",
-                    error
-                );
-
-                callStatus.innerText =
-                    "Call failed";
+                if (
+                    peerConnection === pc &&
+                    outgoingCallAttempt === attemptId
+                ) {
+                    console.error("Call accepted error:", error);
+                    cleanupCall();
+                    callStatus.innerText = "Call failed";
+                }
             }
         }
     );
-
 
     // ===============================
     // CALL ERROR
@@ -1122,6 +1168,7 @@ function connectSocket() {
         "callEnded",
         () => {
             console.log("Call ended by remote user");
+            incomingCallAttempt += 1;
             cleanupCall();
         }
     );
@@ -1217,38 +1264,34 @@ function connectSocket() {
     socket.on(
         "iceCandidate",
         async (data) => {
+            if (!data || !data.candidate) {
+                return;
+            }
 
-            console.log(
-                "Received ICE candidate:",
-                data
-            );
+            const pc = peerConnection;
 
-            if (
-                !data ||
-                !data.candidate ||
-                !peerConnection
-            ) {
+            if (!pc) {
+                return;
+            }
+
+            if (!pc.remoteDescription) {
+                pendingRemoteIceCandidates.push(data.candidate);
                 return;
             }
 
             try {
-
-                await peerConnection.addIceCandidate(
-                    new RTCIceCandidate(
-                        data.candidate
-                    )
+                await pc.addIceCandidate(
+                    new RTCIceCandidate(data.candidate)
                 );
 
-                console.log(
-                    "ICE candidate added"
-                );
+                if (peerConnection === pc) {
+                    console.log("ICE candidate added");
+                }
 
             } catch (error) {
-
-                console.error(
-                    "Add ICE candidate error:",
-                    error
-                );
+                if (peerConnection === pc) {
+                    console.error("Add ICE candidate error:", error);
+                }
             }
         }
     );

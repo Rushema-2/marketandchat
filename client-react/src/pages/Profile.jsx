@@ -10,12 +10,23 @@ const emptyProfile = {
   phone: '',
 }
 
+const defaultEmailPreferences = {
+  marketplace: false,
+  nexusTV: false,
+  services: false,
+}
+
 export default function Profile() {
   const [profile, setProfile] = useState(emptyProfile)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [emailPreferences, setEmailPreferences] = useState(defaultEmailPreferences)
+  const [emailPreferencesLoading, setEmailPreferencesLoading] = useState(true)
+  const [emailPreferencesSaving, setEmailPreferencesSaving] = useState(false)
+  const [emailPreferencesError, setEmailPreferencesError] = useState('')
+  const [emailPreferencesNotice, setEmailPreferencesNotice] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -56,6 +67,73 @@ export default function Profile() {
       cancelled = true
     }
   }, [])
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadEmailPreferences() {
+      try {
+        const { data } = await api.get('/users/email-notifications')
+        if (!cancelled) {
+          setEmailPreferences({
+            marketplace: data.preferences?.marketplace === true,
+            nexusTV: data.preferences?.nexusTV === true,
+            services: data.preferences?.services === true,
+          })
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setEmailPreferencesError(
+            err.response?.data?.message || 'Could not load email preferences.'
+          )
+        }
+      } finally {
+        if (!cancelled) setEmailPreferencesLoading(false)
+      }
+    }
+
+    loadEmailPreferences()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  function changeEmailPreference(name, checked) {
+    setEmailPreferences((previous) => ({
+      ...previous,
+      [name]: checked,
+    }))
+    setEmailPreferencesError('')
+    setEmailPreferencesNotice('')
+  }
+
+  async function saveEmailPreferences(event) {
+    event.preventDefault()
+    setEmailPreferencesSaving(true)
+    setEmailPreferencesError('')
+    setEmailPreferencesNotice('')
+
+    try {
+      const { data } = await api.put('/users/email-notifications', {
+        preferences: emailPreferences,
+      })
+
+      setEmailPreferences({
+        marketplace: data.preferences?.marketplace === true,
+        nexusTV: data.preferences?.nexusTV === true,
+        services: data.preferences?.services === true,
+      })
+      setEmailPreferencesNotice(
+        data.message || 'Email preferences saved successfully.'
+      )
+    } catch (err) {
+      setEmailPreferencesError(
+        err.response?.data?.message || 'Could not save email preferences.'
+      )
+    } finally {
+      setEmailPreferencesSaving(false)
+    }
+  }
 
   function changeField(event) {
     const { name, value } = event.target
@@ -207,6 +285,84 @@ export default function Profile() {
             </>
           )}
         </section>
+
+        <section className="profile-card email-preferences-card">
+          <div className="profile-card-heading">
+            <div className="profile-brand-mark" aria-hidden="true">
+              <span className="email-preferences-icon">✉</span>
+            </div>
+            <div>
+              <h2>Email notifications</h2>
+              <p>Choose which new content updates you want to receive by email.</p>
+            </div>
+          </div>
+
+          {emailPreferencesError && (
+            <p className="profile-error" role="alert">{emailPreferencesError}</p>
+          )}
+          {emailPreferencesNotice && (
+            <p className="profile-success" role="status">{emailPreferencesNotice}</p>
+          )}
+
+          {emailPreferencesLoading ? (
+            <p className="profile-message">Loading email preferences...</p>
+          ) : (
+            <form onSubmit={saveEmailPreferences} className="email-preferences-form">
+              <label className="email-preference-option">
+                <span>
+                  <strong>Marketplace updates</strong>
+                  <small>Get an email when new products are published.</small>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={emailPreferences.marketplace}
+                  onChange={(event) =>
+                    changeEmailPreference('marketplace', event.target.checked)
+                  }
+                />
+              </label>
+
+              <label className="email-preference-option">
+                <span>
+                  <strong>Nexus TV videos</strong>
+                  <small>Get an email when new videos are published.</small>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={emailPreferences.nexusTV}
+                  onChange={(event) =>
+                    changeEmailPreference('nexusTV', event.target.checked)
+                  }
+                />
+              </label>
+
+              <label className="email-preference-option">
+                <span>
+                  <strong>Services and jobs</strong>
+                  <small>Get an email when new services or jobs are listed.</small>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={emailPreferences.services}
+                  onChange={(event) =>
+                    changeEmailPreference('services', event.target.checked)
+                  }
+                />
+              </label>
+
+              <div className="profile-form-actions">
+                <span className="email-preferences-hint">
+                  You can change these settings at any time.
+                </span>
+                <button type="submit" disabled={emailPreferencesSaving}>
+                  {emailPreferencesSaving ? 'Saving...' : 'Save preferences'}
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+
+
       </section>
     </main>
   )

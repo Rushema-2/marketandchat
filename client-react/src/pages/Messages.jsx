@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { io } from 'socket.io-client'
 import api from '../api'
+import useWebRTCCalls from '../hooks/useWebRTCCalls'
 import './Workspace.css'
 
 function getId(value) {
@@ -47,6 +48,19 @@ export default function Messages() {
 const typingTimerRef = useRef(null)
 
   const socketRef = useRef(null)
+  const [socket, setSocket] = useState(null)
+  const {
+    incomingCall,
+    callType,
+    callStatus,
+    localVideoRef,
+    remoteVideoRef,
+    remoteAudioRef,
+    startCall,
+    acceptCall,
+    rejectCall,
+    endCall,
+  } = useWebRTCCalls(socket)
   const selectedRef = useRef(null)
   const currentUserIdRef = useRef(currentUserId)
 
@@ -124,6 +138,7 @@ socket.on('userOffline', ({ userId }) => {
 })
 
     socket.on('connect', () => {
+      setSocket(socket)
       setError('')
       const conversation = selectedRef.current
 
@@ -300,6 +315,12 @@ socket.on('userOffline', ({ userId }) => {
     )
   }
 
+  const incomingCaller = incomingCall
+    ? conversations
+        .flatMap((conversation) => conversation.participants || [])
+        .find((person) => getId(person) === String(incomingCall.callerId))
+    : null
+
   return (
     <main className="workspace-page">
       <header className="workspace-header">
@@ -321,6 +342,65 @@ socket.on('userOffline', ({ userId }) => {
         </div>
 
         {error && <p className="workspace-error" role="alert">{error}</p>}
+
+        {incomingCall && (
+          <section className="call-incoming-panel" role="alert">
+            <div>
+              <strong>Incoming {incomingCall.callType} call</strong>
+              <p>{getName(incomingCaller)} is calling you.</p>
+            </div>
+            <div className="call-panel-actions">
+              <button type="button" onClick={acceptCall}>
+                Accept
+              </button>
+              <button type="button" className="call-decline-button" onClick={rejectCall}>
+                Decline
+              </button>
+            </div>
+          </section>
+        )}
+
+        {callType && !incomingCall && (
+          <section className="active-call-panel">
+            <div className="active-call-heading">
+              <div>
+                <strong>{callType === 'video' ? 'Video call' : 'Audio call'}</strong>
+                <p>{callStatus || 'Call in progress'}</p>
+              </div>
+              <button
+                type="button"
+                className="call-end-button"
+                onClick={endCall}
+              >
+                End call
+              </button>
+            </div>
+
+            {callType === 'video' ? (
+              <div className="call-video-grid">
+                <video
+                  ref={remoteVideoRef}
+                  className="call-remote-video"
+                  autoPlay
+                  playsInline
+                />
+                <video
+                  ref={localVideoRef}
+                  className="call-local-video"
+                  autoPlay
+                  playsInline
+                  muted
+                />
+              </div>
+            ) : (
+              <div className="call-audio-status">
+                <span aria-hidden="true">☎</span>
+                <p>{callStatus || 'Audio call'}</p>
+                <audio ref={remoteAudioRef} autoPlay />
+              </div>
+            )}
+          </section>
+        )}
 
         <div className={`messages-layout ${mobileChatOpen ? 'mobile-chat-open' : ''}`}>
           <aside className="conversation-list">
@@ -389,6 +469,32 @@ socket.on('userOffline', ({ userId }) => {
     {typingUserId === getId(otherParticipant(selected, currentUserId)) && (
       <small className="typing-indicator">Typing...</small>
     )}
+  </div>
+  <div className="message-call-actions">
+    <button
+      type="button"
+      onClick={() => startCall(
+        getId(otherParticipant(selected, currentUserId)),
+        getId(selected._id),
+        'audio'
+      )}
+      disabled={!socket?.connected || Boolean(callType)}
+      aria-label="Start audio call"
+    >
+      Audio call
+    </button>
+    <button
+      type="button"
+      onClick={() => startCall(
+        getId(otherParticipant(selected, currentUserId)),
+        getId(selected._id),
+        'video'
+      )}
+      disabled={!socket?.connected || Boolean(callType)}
+      aria-label="Start video call"
+    >
+      Video call
+    </button>
   </div>
 </div>
 

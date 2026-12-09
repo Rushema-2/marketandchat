@@ -778,6 +778,13 @@ function Services() {
                 </div>
 
                 <div className="service-card-actions">
+                  <Link
+                    to={`/services/${item._id}`}
+                    className="service-contact-button service-details-button"
+                  >
+                    View details
+                  </Link>
+
                   {item.owner?._id && (
                     <Link
                       to={`/messages?seller=${item.owner._id}`}

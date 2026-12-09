@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Service = require("../models/Service");
+const { enqueueContentNotification } = require("../services/emailNotificationService");
 
 const allowedTypes = ["job", "service", "professional"];
 
@@ -211,6 +212,18 @@ const createService = async (req, res) => {
         });
 
         await service.populate("owner", "firstName lastName phone");
+
+        try {
+            await enqueueContentNotification({
+                category: "services",
+                contentId: service._id,
+                contentTitle: service.title,
+                publisherId: req.user.userId,
+                itemUrl: `/services/${service._id}`
+            });
+        } catch (emailQueueError) {
+            console.error("Services email queue error:", emailQueueError.message);
+        }
 
         return res.status(201).json({
             success: true,

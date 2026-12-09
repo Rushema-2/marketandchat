@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const { v2: cloudinary } = require("cloudinary");
 const Video = require("../models/Video");
+const { enqueueContentNotification } = require("../services/emailNotificationService");
 
 cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -228,6 +229,18 @@ const finalizeVideoUpload = async (req, res) => {
         });
 
         await video.populate("owner", "firstName lastName");
+
+        try {
+            await enqueueContentNotification({
+                category: "nexusTV",
+                contentId: video._id,
+                contentTitle: video.title,
+                publisherId: userId,
+                itemUrl: `/tv/${video._id}`
+            });
+        } catch (emailQueueError) {
+            console.error("Chunked Nexus TV email queue error:", emailQueueError.message);
+        }
 
         return res.status(201).json({
             success: true,

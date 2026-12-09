@@ -9,6 +9,7 @@ import NRChatWidget from './components/NRChatWidget'
 const Register = lazy(() => import('./components/Register'))
 const Marketplace = lazy(() => import('./pages/Marketplace'))
 const Services = lazy(() => import('./pages/Services'))
+const ServiceDetails = lazy(() => import('./pages/ServiceDetails'))
 const NexusTV = lazy(() => import('./pages/NexusTV'))
 const WatchVideo = lazy(() => import('./pages/WatchVideo'))
 const Favorites = lazy(() => import('./pages/Favorites'))
@@ -587,6 +588,7 @@ function App() {
           <Route path="/signup" element={<LoginPage initialPage="register" />} />
           <Route path="/marketplace" element={<Marketplace />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/services/:id" element={<ServiceDetails />} />
           <Route path="/services" element={<Services />} />
           <Route path="/tv" element={<NexusTV />} />
           <Route path="/tv/:id" element={<WatchVideo />} />

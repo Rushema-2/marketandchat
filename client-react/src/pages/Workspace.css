@@ -233,3 +233,131 @@
 .existing-product-video p {
   margin: 8px 0;
 }
+
+/* Audio and video calling */
+.message-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.message-call-actions,
+.call-panel-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.message-call-actions button,
+.call-panel-actions button,
+.call-end-button {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: #075e45;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.message-call-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.call-incoming-panel,
+.active-call-panel {
+  margin: 0 0 16px;
+  padding: 16px;
+  border: 1px solid #cfe3dc;
+  border-radius: 12px;
+  background: #f3faf7;
+}
+
+.call-incoming-panel,
+.active-call-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.call-incoming-panel p,
+.active-call-heading p,
+.call-audio-status p {
+  margin: 5px 0 0;
+  color: #53645d;
+  font-size: 13px;
+}
+
+.call-decline-button,
+.call-end-button {
+  background: #b42318 !important;
+}
+
+.call-video-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 220px);
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.call-remote-video,
+.call-local-video {
+  width: 100%;
+  min-height: 150px;
+  max-height: 420px;
+  border-radius: 10px;
+  background: #172b25;
+  object-fit: cover;
+}
+
+.call-local-video {
+  max-height: 180px;
+}
+
+.call-audio-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: 10px;
+  background: #e6f2ed;
+}
+
+.call-audio-status span {
+  font-size: 26px;
+}
+
+@media (max-width: 600px) {
+  .message-panel-heading {
+    flex-wrap: wrap;
+  }
+
+  .message-call-actions {
+    width: 100%;
+  }
+
+  .message-call-actions button {
+    flex: 1;
+  }
+
+  .call-incoming-panel,
+  .active-call-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .call-video-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .call-local-video {
+    max-height: 140px;
+  }
+}

@@ -4,6 +4,7 @@ const {
     createAndSendNotification
 } = require("../services/notificationService");
 const Review = require("../models/Review");
+const { enqueueContentNotification } = require("../services/emailNotificationService");
 
 // ========================================
 // CREATE PRODUCT
@@ -71,6 +72,18 @@ const product = await Product.create({
                     "seller",
                     "firstName lastName email phone"
                 );
+
+        try {
+            await enqueueContentNotification({
+                category: "marketplace",
+                contentId: product._id,
+                contentTitle: product.title,
+                publisherId: req.user.userId,
+                itemUrl: `/product/${product._id}`
+            });
+        } catch (emailQueueError) {
+            console.error("Marketplace email queue error:", emailQueueError.message);
+        }
 
         return res.status(201).json({
             message: "Product created successfully",

@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Video = require("../models/Video");
+const { enqueueContentNotification } = require("../services/emailNotificationService");
 
 const allowedCategories = [
     "movies",
@@ -209,6 +210,18 @@ const createVideo = async (req, res) => {
         });
 
         await video.populate("owner", "firstName lastName");
+
+        try {
+            await enqueueContentNotification({
+                category: "nexusTV",
+                contentId: video._id,
+                contentTitle: video.title,
+                publisherId: req.user.userId,
+                itemUrl: `/tv/${video._id}`
+            });
+        } catch (emailQueueError) {
+            console.error("Nexus TV email queue error:", emailQueueError.message);
+        }
 
         return res.status(201).json({
             success: true,

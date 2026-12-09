@@ -1,9 +1,19 @@
+const path = require("path");
+const dotenv = require("dotenv");
+
+dotenv.config({
+    path: path.join(__dirname, ".env"),
+    override: true
+});
+
 const express = require("express");
 const http = require("http");
 const onlineUsers = new Map();
+const pendingCalls = new Map();
+const activeCalls = new Map();
 const { Server } = require("socket.io");
 const cors = require("cors");
-const dotenv = require("dotenv");
+
 const jwt = require("jsonwebtoken");
 const contactRoutes = require("./routes/contactRoutes");
 const connectDB = require("./config/db");
@@ -27,7 +37,7 @@ const serviceRoutes = require("./routes/serviceRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const videoRoutes = require("./routes/videoRoutes");
 const aiRoutes = require("./routes/aiRoutes");
-const path = require("path");
+
 const Message = require("./models/Message");
 const Conversation = require("./models/Conversation");
 const {
@@ -37,11 +47,11 @@ const {
 const {
     performanceMonitoringMiddleware
 } = require("./services/performanceMonitoringService");
+const {
+    startEmailNotificationWorker
+} = require("./services/emailNotificationService");
 
-dotenv.config({
-    path: path.join(__dirname, ".env"),
-    override: true
-});
+
 
 const app = express();
 
@@ -299,11 +309,7 @@ socket.on("stopTyping", ({ conversationId } = {}) => {
                 } = data;
 
 
-                console.log(
-                    "Message received from:",
-                    socket.userId,
-                    data
-                );
+
 
 
                 if (!conversationId || !text) {
@@ -439,10 +445,16 @@ socket.on("stopTyping", ({ conversationId } = {}) => {
 
     // ====================================
 // CALL SIGNALING
-// ====================================
+// Only sockets participating in the same authorized call may exchange
+// call answers, ICE candidates, and call-ending events.
 
 socket.on("callOffer", async (data) => {
     try {
+        if (!data || typeof data !== "object") {
+            socket.emit("callError", { message: "Invalid call data" });
+            return;
+        }
+
         const {
             targetUserId,
             conversationId,
@@ -453,70 +465,107 @@ socket.on("callOffer", async (data) => {
         if (
             !targetUserId ||
             !conversationId ||
-            !callType ||
-            !offer
+            String(targetUserId) === String(socket.userId) ||
+            !["audio", "video"].includes(callType) ||
+            !offer ||
+            typeof offer !== "object" ||
+            Array.isArray(offer)
         ) {
             socket.emit("callError", {
                 message: "Invalid call data"
             });
-
             return;
         }
 
-        const conversation =
-            await Conversation.findOne({
-                _id: conversationId,
-                participants: socket.userId
+        // A caller may only have one pending or active call at a time.
+        const hasPendingCall = [...pendingCalls.values()].some(
+            call => call.callerSocketId === socket.id
+        );
+
+        if (activeCalls.has(socket.id) || hasPendingCall) {
+            socket.emit("callError", {
+                message: "You already have a pending or active call"
             });
+            return;
+        }
+
+        // Both caller and recipient must belong to this conversation.
+        const conversation = await Conversation.findOne({
+            _id: conversationId,
+            participants: {
+                $all: [socket.userId, targetUserId]
+            }
+        });
 
         if (!conversation) {
             socket.emit("callError", {
-                message: "Conversation not found"
+                message: "You cannot call this user from this conversation"
             });
-
             return;
         }
 
-        // Find sockets belonging to target user
-        const targetSockets =
-            await io.fetchSockets();
+        const connectedSockets = await io.fetchSockets();
 
-        const targetUserSockets =
-            targetSockets.filter(
-                targetSocket =>
-                    String(targetSocket.userId) ===
-                    String(targetUserId)
-            );
+        const targetUserSockets = connectedSockets.filter(
+            targetSocket =>
+                String(targetSocket.userId) === String(targetUserId)
+        );
 
         if (targetUserSockets.length === 0) {
             socket.emit("callError", {
                 message: "User is offline"
             });
-
             return;
         }
 
-        for (const targetSocket of targetUserSockets) {
+        let delivered = false;
 
-            targetSocket.emit(
-                "incomingCall",
-                {
-                    callId: socket.id,
-                    callerId: socket.userId,
-                    targetSocketId: targetSocket.id,
-                    conversationId,
-                    callType,
-                    offer
-                }
+        for (const targetSocket of targetUserSockets) {
+            // Do not offer a call to a socket already in another call
+            // or already receiving another pending incoming call.
+            const hasPendingIncomingCall = [...pendingCalls.values()].some(
+                call => call.targetSocketId === targetSocket.id
             );
+
+            if (activeCalls.has(targetSocket.id) || hasPendingIncomingCall) {
+                continue;
+            }
+
+            const pendingKey = `${socket.id}:${targetSocket.id}`;
+
+            if (pendingCalls.has(pendingKey)) {
+                continue;
+            }
+
+            pendingCalls.set(pendingKey, {
+                callerSocketId: socket.id,
+                targetSocketId: targetSocket.id,
+                callerUserId: String(socket.userId),
+                targetUserId: String(targetUserId),
+                conversationId: String(conversationId),
+                callType
+            });
+
+            targetSocket.emit("incomingCall", {
+                callId: socket.id,
+                callerId: socket.userId,
+                targetSocketId: targetSocket.id,
+                conversationId,
+                callType,
+                offer
+            });
+
+            delivered = true;
+        }
+
+        if (!delivered) {
+            socket.emit("callError", {
+                message: "User is unavailable"
+            });
         }
 
     } catch (error) {
-
-        console.error(
-            "Call user error:",
-            error
-        );
+        console.error("Call offer error:", error);
 
         socket.emit("callError", {
             message: "Server error"
@@ -526,75 +575,134 @@ socket.on("callOffer", async (data) => {
 
 
 socket.on("acceptCall", (data) => {
+    if (!data || typeof data !== "object") return;
 
-    const {
-        callerSocketId,
-        answer
-    } = data;
+    const { callerSocketId, answer } = data;
 
-    if (!callerSocketId || !answer) {
+    if (
+        !callerSocketId ||
+        !answer ||
+        typeof answer !== "object" ||
+        Array.isArray(answer)
+    ) {
         return;
     }
 
-    io.to(callerSocketId).emit(
-        "callAccepted",
-        {
-            answer,
-            targetSocketId: socket.id
+    const pendingKey = `${callerSocketId}:${socket.id}`;
+    const pendingCall = pendingCalls.get(pendingKey);
+
+    // The accepting socket must have received this exact pending offer.
+    if (!pendingCall) return;
+
+    if (
+        String(pendingCall.targetUserId) !== String(socket.userId) ||
+        activeCalls.has(socket.id) ||
+        activeCalls.has(callerSocketId) ||
+        !io.sockets.sockets.has(callerSocketId)
+    ) {
+        pendingCalls.delete(pendingKey);
+        return;
+    }
+
+    // Claim the call. Socket event handlers run sequentially, preventing
+    // two devices from accepting the same pending call simultaneously.
+    pendingCalls.delete(pendingKey);
+
+    activeCalls.set(socket.id, callerSocketId);
+    activeCalls.set(callerSocketId, socket.id);
+
+    // Remove other pending offers from this caller to the recipient's
+    // additional devices.
+    for (const [key, call] of pendingCalls.entries()) {
+        if (
+            call.callerSocketId === callerSocketId &&
+            call.targetUserId === String(socket.userId)
+        ) {
+            // Notify other recipient devices that this call was accepted.
+            io.to(call.targetSocketId).emit("callEnded");
+            pendingCalls.delete(key);
         }
-    );
+    }
+
+    io.to(callerSocketId).emit("callAccepted", {
+        answer,
+        targetSocketId: socket.id
+    });
 });
 
 
 socket.on("rejectCall", (data) => {
+    if (!data || typeof data !== "object") return;
 
-    const {
-        callerSocketId
-    } = data;
+    const { callerSocketId } = data;
 
-    if (!callerSocketId) {
+    if (!callerSocketId) return;
+
+    const pendingKey = `${callerSocketId}:${socket.id}`;
+    const pendingCall = pendingCalls.get(pendingKey);
+
+    if (
+        !pendingCall ||
+        String(pendingCall.targetUserId) !== String(socket.userId)
+    ) {
         return;
     }
 
-    io.to(callerSocketId).emit(
-        "callRejected"
+    pendingCalls.delete(pendingKey);
+
+    // Other devices belonging to this recipient may still answer.
+    const anotherDeviceCanAnswer = [...pendingCalls.values()].some(
+        call =>
+            call.callerSocketId === callerSocketId &&
+            call.targetUserId === String(socket.userId)
     );
+
+    if (!anotherDeviceCanAnswer) {
+        io.to(callerSocketId).emit("callRejected");
+    }
 });
 
 
 socket.on("iceCandidate", (data) => {
+    if (!data || typeof data !== "object") return;
 
-    const {
-        targetSocketId,
-        candidate
-    } = data;
+    const { targetSocketId, candidate } = data;
 
-    if (!targetSocketId || !candidate) {
+    if (!targetSocketId || !candidate) return;
+
+    // ICE candidates are only allowed between the two active call sockets.
+    if (
+        activeCalls.get(socket.id) !== targetSocketId ||
+        activeCalls.get(targetSocketId) !== socket.id
+    ) {
         return;
     }
 
-    io.to(targetSocketId).emit(
-        "iceCandidate",
-        {
-            candidate
-        }
-    );
+    io.to(targetSocketId).emit("iceCandidate", {
+        candidate
+    });
 });
 
 
 socket.on("endCall", (data) => {
+    if (!data || typeof data !== "object") return;
 
-    const {
-        targetSocketId
-    } = data;
+    const { targetSocketId } = data;
 
-    if (!targetSocketId) {
+    if (!targetSocketId) return;
+
+    // Only a participant in this active call may end it.
+    if (
+        activeCalls.get(socket.id) !== targetSocketId ||
+        activeCalls.get(targetSocketId) !== socket.id
+    ) {
         return;
     }
 
-    io.to(targetSocketId).emit(
-        "callEnded"
-    );
+    activeCalls.delete(socket.id);
+    activeCalls.delete(targetSocketId);
+
+    io.to(targetSocketId).emit("callEnded");
 });
 
 
@@ -605,20 +713,47 @@ socket.on("endCall", (data) => {
     socket.on(
         "disconnect",
         () => {
-
             const userId = String(socket.userId);
-const userSockets = onlineUsers.get(userId);
 
-if (userSockets) {
-    userSockets.delete(socket.id);
+            // Remove pending calls involving this socket and notify the peer.
+            for (const [key, call] of pendingCalls.entries()) {
+                if (
+                    call.callerSocketId === socket.id ||
+                    call.targetSocketId === socket.id
+                ) {
+                    pendingCalls.delete(key);
 
-    if (userSockets.size === 0) {
-        onlineUsers.delete(userId);
-        io.emit("userOffline", { userId });
-    }
-}
+                    const peerSocketId =
+                        call.callerSocketId === socket.id
+                            ? call.targetSocketId
+                            : call.callerSocketId;
 
-console.log("User disconnected:", socket.id, "user:", userId);
+                    io.to(peerSocketId).emit("callEnded");
+                }
+            }
+
+            // End an active call if this socket disconnects.
+            const peerSocketId = activeCalls.get(socket.id);
+
+            if (peerSocketId) {
+                activeCalls.delete(socket.id);
+                activeCalls.delete(peerSocketId);
+
+                io.to(peerSocketId).emit("callEnded");
+            }
+
+            const userSockets = onlineUsers.get(userId);
+
+            if (userSockets) {
+                userSockets.delete(socket.id);
+
+                if (userSockets.size === 0) {
+                    onlineUsers.delete(userId);
+                    io.emit("userOffline", { userId });
+                }
+            }
+
+            console.log("User disconnected:", socket.id, "user:", userId);
         }
     );
 
@@ -646,6 +781,9 @@ const startServer = async () => {
         // ========================================
 
         await connectDB();
+
+        // Start queued email notifications after MongoDB connects.
+        startEmailNotificationWorker();
 
         // ========================================
         // PROMOTION EXPIRATION JOB

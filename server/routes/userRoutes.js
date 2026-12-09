@@ -597,4 +597,103 @@ router.post(
         }
     }
 );
+
+// GET MY EMAIL NOTIFICATION PREFERENCES
+router.get("/email-notifications", authMiddleware, async (req, res) => {
+    try {
+        const user = await User.findById(req.user.userId)
+            .select("emailNotifications");
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            preferences: {
+                marketplace: user.emailNotifications?.marketplace === true,
+                nexusTV: user.emailNotifications?.nexusTV === true,
+                services: user.emailNotifications?.services === true
+            }
+        });
+    } catch (error) {
+        console.error("Get email preferences error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to load email preferences"
+        });
+    }
+});
+
+// UPDATE MY EMAIL NOTIFICATION PREFERENCES
+router.put("/email-notifications", authMiddleware, async (req, res) => {
+    try {
+        const allowedKeys = ["marketplace", "nexusTV", "services"];
+        const preferences = req.body?.preferences;
+
+        if (
+            !preferences ||
+            typeof preferences !== "object" ||
+            Array.isArray(preferences)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Email preferences are required"
+            });
+        }
+
+        const keys = Object.keys(preferences);
+
+        if (
+            keys.length === 0 ||
+            keys.some((key) => !allowedKeys.includes(key)) ||
+            keys.some((key) => typeof preferences[key] !== "boolean")
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Provide valid boolean email preferences"
+            });
+        }
+
+        const user = await User.findById(req.user.userId);
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        const current = user.emailNotifications || {};
+
+        for (const key of allowedKeys) {
+            if (Object.prototype.hasOwnProperty.call(preferences, key)) {
+                current[key] = preferences[key];
+            }
+        }
+
+        user.emailNotifications = current;
+        await user.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Email preferences saved successfully",
+            preferences: {
+                marketplace: user.emailNotifications.marketplace === true,
+                nexusTV: user.emailNotifications.nexusTV === true,
+                services: user.emailNotifications.services === true
+            }
+        });
+    } catch (error) {
+        console.error("Update email preferences error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to save email preferences"
+        });
+    }
+});
+
 module.exports = router;

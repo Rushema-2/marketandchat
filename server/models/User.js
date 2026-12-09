@@ -36,6 +36,12 @@ const userSchema = new mongoose.Schema(
             trim: true
         },
 
+        emailNotifications: {
+            marketplace: { type: Boolean, default: false },
+            nexusTV: { type: Boolean, default: false },
+            services: { type: Boolean, default: false }
+        },
+
      paymentSettings: {
 
          mtnMomoNumber: { type: String, default: "" },
