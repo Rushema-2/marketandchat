@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import api from '../api'
 import './Services.css'
 
@@ -43,6 +44,8 @@ const emptyForm = {
 }
 
 function Services() {
+  const navigate = useNavigate()
+  const { logout: clearSession } = useAuth()
   const [activeTab, setActiveTab] = useState('all')
   const [services, setServices] = useState([])
   const [currentPage, setCurrentPage] = useState(1)
@@ -348,9 +351,8 @@ function Services() {
   }
 
   function logout() {
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
-    window.location.href = '/login'
+    clearSession()
+    navigate('/login', { replace: true })
   }
 
   function getOwnerName(owner) {

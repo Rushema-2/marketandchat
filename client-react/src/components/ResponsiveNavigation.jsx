@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import NotificationBell from './NotificationBell'
 import './ResponsiveNavigation.css'
 
@@ -22,11 +23,12 @@ const menuLinks = [
 export default function ResponsiveNavigation({ activePath = '' }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const navigate = useNavigate()
+  const { logout: clearSession } = useAuth()
 
   function logout() {
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
-    navigate('/')
+    clearSession()
+    setMenuOpen(false)
+    navigate('/', { replace: true })
   }
 
   return (

@@ -1,7 +1,9 @@
 
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { captureMarketingAttribution } from './services/marketingAttribution'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
+import { AuthProvider, useAuth } from './context/AuthContext'
+import ProtectedRoute from './components/ProtectedRoute'
 import { loginUser, googleLoginUser } from './services/authService'
 import { GoogleLogin } from '@react-oauth/google'
 import NRChatWidget from './components/NRChatWidget'
@@ -26,6 +28,22 @@ const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 import './App.css'
 
 function LoginPage({ initialPage, onClose }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { setSession } = useAuth()
+
+  function completeLogin(data) {
+    setSession(data.token, data.user)
+
+    const from = location.state?.from
+    const destination = from
+      ? `${from.pathname || '/'}${from.search || ''}${from.hash || ''}`
+      : data.user?.role === 'admin' ? '/admin' : '/marketplace'
+
+    if (onClose) onClose()
+    navigate(destination, { replace: true })
+  }
+
   const [page, setPage] = useState(
     initialPage || (() => {
       const params = new URLSearchParams(window.location.search)
@@ -61,14 +79,7 @@ function LoginPage({ initialPage, onClose }) {
         return
       }
 
-      localStorage.setItem('token', data.token)
-
-      if (data.user) {
-        localStorage.setItem('user', JSON.stringify(data.user))
-      }
-
-      window.location.href =
-        data.user?.role === 'admin' ? '/admin' : '/marketplace'
+      completeLogin(data)
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -92,13 +103,7 @@ function LoginPage({ initialPage, onClose }) {
       return false
     }
 
-    localStorage.setItem('token', data.token)
-    if (data.user) {
-      localStorage.setItem('user', JSON.stringify(data.user))
-    }
-
-    window.location.href =
-      data.user?.role === 'admin' ? '/admin' : '/marketplace'
+    completeLogin(data)
     return true
   }
 
@@ -575,6 +580,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <AuthProvider>
       <Suspense
         fallback={
           <main role="status" aria-live="polite">
@@ -587,21 +593,21 @@ function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<LoginPage initialPage="register" />} />
           <Route path="/marketplace" element={<Marketplace />} />
-          <Route path="/profile" element={<Profile />} />
+          <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/services/:id" element={<ServiceDetails />} />
           <Route path="/services" element={<Services />} />
           <Route path="/tv" element={<NexusTV />} />
           <Route path="/tv/:id" element={<WatchVideo />} />
-          <Route path="/favorites" element={<Favorites />} />
+          <Route path="/favorites" element={<ProtectedRoute><Favorites /></ProtectedRoute>} />
           <Route path="/product/:id" element={<ProductDetails />} />
           <Route path="/store/:sellerId" element={<SellerStore />} />
-          <Route path="/messages" element={<Messages />} />
-          <Route path="/notifications" element={<Notifications />} />
-          <Route path="/referrals" element={<Referrals />} />
-          <Route path="/my-orders" element={<MyOrders />} />
-          <Route path="/my-products" element={<MyProducts />} />
-          <Route path="/seller-dashboard" element={<SellerDashboard />} />
-          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
+          <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
+          <Route path="/referrals" element={<ProtectedRoute><Referrals /></ProtectedRoute>} />
+          <Route path="/my-orders" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />
+          <Route path="/my-products" element={<ProtectedRoute><MyProducts /></ProtectedRoute>} />
+          <Route path="/seller-dashboard" element={<ProtectedRoute><SellerDashboard /></ProtectedRoute>} />
+          <Route path="/admin" element={<ProtectedRoute role="admin"><AdminDashboard /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
@@ -613,6 +619,7 @@ function App() {
         />
       )}
       <NRChatWidget />
+      </AuthProvider>
     </BrowserRouter>
   )
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import api from '../api'
 import './Profile.css'
 
@@ -17,6 +18,8 @@ const defaultEmailPreferences = {
 }
 
 export default function Profile() {
+  const navigate = useNavigate()
+  const { logout: clearSession } = useAuth()
   const [profile, setProfile] = useState(emptyProfile)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -33,7 +36,8 @@ export default function Profile() {
 
     async function loadProfile() {
       if (!localStorage.getItem('token')) {
-        window.location.href = '/'
+        clearSession()
+        navigate('/login', { replace: true })
         return
       }
 
@@ -50,9 +54,8 @@ export default function Profile() {
       } catch (err) {
         if (!cancelled) {
           if (err.response?.status === 401 || err.response?.status === 403) {
-            localStorage.removeItem('token')
-            localStorage.removeItem('user')
-            window.location.href = '/'
+            clearSession()
+            navigate('/login', { replace: true })
             return
           }
           setError(err.response?.data?.message || 'Could not load your profile.')
@@ -66,7 +69,7 @@ export default function Profile() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [clearSession, navigate])
 
   useEffect(() => {
     let cancelled = false
