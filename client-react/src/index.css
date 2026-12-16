@@ -1,3 +1,5 @@
+/* NR Nexus — Global design foundation */
+
 :root {
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #17212b;
@@ -8,34 +10,133 @@
   -moz-osx-font-smoothing: grayscale;
   font-optical-sizing: auto;
   font-weight: 400;
+
+  /* Brand */
+  --nr-primary: #087e63;
+  --nr-primary-dark: #075943;
+  --nr-primary-light: #e8f5f0;
+  --nr-accent: #54b4a6;
+
+  /* Surfaces and text */
+  --nr-page-bg: #f2f5f7;
+  --nr-surface: #ffffff;
+  --nr-text: #17212b;
+  --nr-text-muted: #687b74;
+  --nr-border: #e5eee9;
+
+  /* Feedback */
+  --nr-success: #16845b;
+  --nr-warning: #b7791f;
+  --nr-danger: #c0392b;
+  --nr-info: #2874a6;
+
+  /* Layout */
+  --nr-radius-sm: 8px;
+  --nr-radius-md: 12px;
+  --nr-radius-lg: 18px;
+  --nr-radius-xl: 24px;
+  --nr-shadow-sm: 0 2px 8px rgba(16, 43, 36, 0.06);
+  --nr-shadow-md: 0 8px 24px rgba(16, 43, 36, 0.09);
+  --nr-content-width: 1440px;
+  --nr-page-gutter: clamp(12px, 3vw, 32px);
+  --nr-transition: 180ms ease;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  color: var(--nr-text);
+  background: var(--nr-page-bg);
+  overflow-wrap: break-word;
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 
+button,
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+img,
+picture,
+video,
+canvas,
+svg {
+  max-width: 100%;
+}
+
+img,
+video {
+  height: auto;
+}
+
 a {
-  color: #087e70;
+  color: var(--nr-primary);
+  text-underline-offset: 3px;
 }
 
 button:focus-visible,
 input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
 a:focus-visible {
-  outline: 3px solid #54b4a6;
+  outline: 3px solid var(--nr-accent);
   outline-offset: 3px;
 }
 
 #root {
   min-height: 100vh;
+  isolation: isolate;
+}
+
+::selection {
+  color: #ffffff;
+  background: var(--nr-primary);
+}
+
+@media (max-width: 480px) {
+  :root {
+    --nr-page-gutter: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

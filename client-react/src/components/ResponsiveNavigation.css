@@ -1,3 +1,5 @@
+/* NR Nexus — Responsive navigation system */
+
 .nr-navigation {
   position: sticky;
   top: 0;
@@ -7,43 +9,50 @@
   justify-content: space-between;
   gap: 16px;
   width: 100%;
-  box-sizing: border-box;
-  padding: 10px clamp(12px, 3vw, 32px);
+  min-width: 0;
+  min-height: 68px;
+  padding: 10px var(--nr-page-gutter, clamp(12px, 3vw, 32px));
   background: #fff;
-  border-bottom: 1px solid #e3ebe7;
+  border-bottom: 1px solid var(--nr-border, #e5eee9);
   box-shadow: 0 3px 14px rgba(13, 70, 51, .06);
 }
 
 .nr-navigation-brand {
   display: flex;
   align-items: center;
-  gap: 9px;
-  flex-shrink: 0;
-  color: #075b42;
+  gap: 10px;
+  flex: 0 0 auto;
+  min-width: 0;
+  color: var(--nr-primary-dark, #075943);
   text-decoration: none;
 }
 
 .nr-navigation-brand img {
-  width: 43px;
-  height: 43px;
+  display: block;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
   object-fit: contain;
 }
 
 .nr-navigation-brand span {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  min-width: 0;
+  gap: 3px;
 }
 
 .nr-navigation-brand strong {
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 850;
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 .nr-navigation-brand small {
-  color: #64756d;
+  color: var(--nr-text-muted, #687b74);
   font-size: 10px;
+  line-height: 1.3;
   white-space: nowrap;
 }
 
@@ -51,8 +60,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(2px, 1vw, 10px);
+  flex: 1 1 auto;
   min-width: 0;
+  gap: clamp(2px, .7vw, 8px);
 }
 
 .nr-primary-links a,
@@ -61,12 +71,17 @@
   text-decoration: none;
   font-size: 13px;
   font-weight: 700;
-  border-radius: 9px;
-  transition: background .18s ease, color .18s ease;
+  border-radius: 10px;
+  transition: background-color .18s ease, color .18s ease;
 }
 
 .nr-primary-links a {
-  padding: 10px clamp(7px, 1.2vw, 13px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 10px clamp(7px, 1vw, 13px);
+  text-align: center;
   white-space: nowrap;
 }
 
@@ -74,25 +89,27 @@
 .nr-primary-links a.active,
 .nr-overflow-menu a:hover,
 .nr-overflow-menu a.active {
-  color: #087b55;
-  background: #e8f5ee;
+  color: var(--nr-primary, #087e63);
+  background: var(--nr-primary-light, #e8f5f0);
 }
 
 .nr-overflow {
   position: relative;
-  flex-shrink: 0;
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .nr-overflow-trigger {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   padding: 0;
-  border: 1px solid #dce9e1;
+  border: 1px solid #d5e7dc;
   border-radius: 12px;
-  background: #f4faf6;
-  color: #087b55;
+  background: linear-gradient(145deg, #f5fbf7, #eaf5ee);
+  color: var(--nr-primary-dark, #075943);
+  box-shadow: 0 2px 7px rgba(7, 91, 66, .07);
   cursor: pointer;
   font-size: 27px;
   font-weight: 800;
@@ -104,45 +121,66 @@
   background: #e4f3e9;
 }
 
+.nr-overflow-trigger:focus-visible {
+  outline: 3px solid var(--nr-accent, #54b4a6);
+  outline-offset: 3px;
+}
+
 .nr-overflow-menu {
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
+  z-index: 200;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  width: min(260px, calc(100vw - 24px));
+  gap: 5px;
+  width: min(300px, calc(100vw - 24px));
   max-height: min(70vh, 520px);
+  max-height: min(70dvh, 520px);
+  overflow-x: hidden;
   overflow-y: auto;
-  padding: 9px;
-  border: 1px solid #e0eae3;
-  border-radius: 14px;
+  overscroll-behavior: contain;
+  padding: 12px;
+  border: 1px solid #dcebe1;
+  border-radius: 16px;
   background: #fff;
-  box-shadow: 0 14px 38px rgba(15, 55, 39, .17);
+  box-shadow: 0 18px 48px rgba(13, 55, 38, .18);
 }
 
 .nr-overflow-menu a {
   display: block;
-  padding: 11px 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  overflow-wrap: anywhere;
 }
 
 .nr-menu-notifications {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px;
+  min-width: 0;
+  margin-top: 5px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f7faf8;
   color: #43564d;
   font-size: 13px;
   font-weight: 700;
 }
 
+.nr-menu-notifications > * {
+  min-width: 0;
+}
+
 .nr-menu-logout {
-  margin-top: 5px;
+  width: 100%;
+  min-height: 42px;
+  margin-top: 8px;
   padding: 11px 12px;
-  border: 0;
-  border-top: 1px solid #e7eee9;
-  border-radius: 8px;
-  background: #fff;
+  border: 1px solid #f4d8d5;
+  border-radius: 10px;
+  background: #fff8f7;
   color: #b42318;
   text-align: left;
   font: inherit;
@@ -155,232 +193,17 @@
   background: #fff1f0;
 }
 
-@media (max-width: 760px) {
-  .nr-navigation {
-    gap: 8px;
-    padding: 9px 10px;
-  }
-
-  .nr-navigation-brand img {
-    width: 37px;
-    height: 37px;
-  }
-
-  .nr-navigation-brand strong {
-    font-size: 16px;
-  }
-
-  .nr-navigation-brand small {
-    font-size: 9px;
-  }
-
-  .nr-primary-links {
-    flex: 1;
-    gap: 1px;
-  }
-
-  .nr-primary-links a {
-    padding: 9px 6px;
-    font-size: 11px;
-  }
-
-  .nr-overflow-trigger {
-    width: 37px;
-    height: 37px;
-  }
-}
-
-@media (max-width: 480px) {
-  .nr-navigation {
-    flex-wrap: wrap;
-    row-gap: 7px;
-  }
-
-  .nr-navigation-brand {
-    flex: 1;
-  }
-
-  .nr-primary-links {
-    order: 3;
-    flex: 1 0 100%;
-    justify-content: space-between;
-    border-top: 1px solid #edf2ee;
-    padding-top: 5px;
-  }
-
-  .nr-primary-links a {
-    flex: 1;
-    padding: 9px 2px;
-    text-align: center;
-    font-size: 11px;
-  }
-}
-
-@media (max-width: 360px) {
-  .nr-navigation-brand small {
-    display: none;
-  }
-
-  .nr-primary-links a {
-    font-size: 10px;
-  }
-}
-
-/* Language selector */
-.nr-language-control {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  padding: 10px 12px 12px;
-  border-bottom: 1px solid #e7eee9;
-}
-
-.nr-language-control label {
-  color: #43564d;
-  font-size: 12px;
-  font-weight: 750;
-}
-
-.nr-language-control select {
-  width: 100%;
-  min-height: 40px;
-  padding: 8px 10px;
-  border: 1px solid #dce9e1;
-  border-radius: 9px;
-  background: #f8fbf9;
-  color: #174d38;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.nr-language-control select:focus {
-  outline: 2px solid #087b55;
-  outline-offset: 2px;
-}
-
-/* =====================================================
-   NR NEXUS — UNIFIED LANGUAGE SELECTOR
-   Shared visual style for Navigation, Services and TV
-===================================================== */
-
+/* Navigation language selector */
 .nr-language-control,
 .tv-language-control {
   box-sizing: border-box;
-}
-
-.nr-language-control select,
-select.nr-language-control,
-.tv-language-control select {
-  appearance: none;
-  -webkit-appearance: none;
-  box-sizing: border-box;
-  min-width: 142px;
-  min-height: 42px;
-  padding: 9px 36px 9px 13px;
-  border: 1px solid #cfe2d7;
-  border-radius: 11px;
-  background-color: #f6fbf8;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23087550' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
-  color: #075b42;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 750;
-  line-height: 1.3;
-  cursor: pointer;
-  transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
-}
-
-.nr-language-control select:hover,
-select.nr-language-control:hover,
-.tv-language-control select:hover {
-  border-color: #087b55;
-  background-color: #edf8f1;
-}
-
-.nr-language-control select:focus-visible,
-select.nr-language-control:focus-visible,
-.tv-language-control select:focus-visible {
-  outline: 3px solid rgba(8, 123, 85, .2);
-  outline-offset: 2px;
-  border-color: #087b55;
-}
-
-.nr-language-control select option,
-.tv-language-control select option {
-  background: #fff;
-  color: #174d38;
-  font-weight: 600;
-}
-
-@media (max-width: 600px) {
-  .nr-language-control select,
-  select.nr-language-control,
-  .tv-language-control select {
-    min-width: 130px;
-    min-height: 40px;
-    font-size: 12px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nr-language-control select,
-  select.nr-language-control,
-  .tv-language-control select {
-    transition: none;
-  }
-}
-
-/* ===== NR NEXUS PREMIUM NAVIGATION & LANGUAGE MENU ===== */
-
-.nr-navigation {
-  min-height: 68px;
-  gap: 18px;
-  padding: 10px clamp(14px, 3vw, 38px);
-}
-
-.nr-navigation-brand {
-  gap: 11px;
-}
-
-.nr-navigation-brand img {
-  width: 46px;
-  height: 46px;
-}
-
-.nr-primary-links {
-  flex: 1;
-  gap: 5px;
-}
-
-.nr-primary-links a {
-  padding: 11px 13px;
-  border-radius: 10px;
-  font-size: 13px;
-}
-
-.nr-overflow-trigger {
-  border: 1px solid #d5e7dc;
-  background: linear-gradient(145deg, #f5fbf7, #eaf5ee);
-  box-shadow: 0 2px 7px rgba(7, 91, 66, .07);
-}
-
-.nr-overflow-menu {
-  z-index: 200;
-  width: 285px;
-  padding: 12px;
-  border: 1px solid #dcebe1;
-  border-radius: 17px;
-  box-shadow: 0 18px 48px rgba(13, 55, 38, .18);
 }
 
 .nr-language-control {
   display: flex;
   flex-direction: column;
   gap: 9px;
+  min-width: 0;
   padding: 12px;
   border: 1px solid #e3eee7;
   border-radius: 13px;
@@ -398,33 +221,26 @@ select.nr-language-control:focus-visible,
 select.nr-language-control,
 .tv-language-control select {
   display: block;
+  box-sizing: border-box;
   width: 100%;
-  min-width: 145px;
-  min-height: 44px;
-  padding: 10px 38px 10px 13px;
-  border: 1px solid #cfe2d6;
-  border-radius: 11px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 36px 9px 12px;
+  border: 1px solid #cfe2d7;
+  border-radius: 10px;
+  appearance: none;
+  -webkit-appearance: none;
   background-color: #fff;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23075b42' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 13px center;
+  background-position: right 12px center;
   color: #075b42;
   font-family: inherit;
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 700;
+  line-height: 1.3;
   cursor: pointer;
-  box-sizing: border-box;
-  appearance: none;
-  -webkit-appearance: none;
   transition: border-color .2s ease, box-shadow .2s ease;
-}
-
-select.nr-language-control {
-  flex: 0 0 auto;
-  display: block;
-  flex-direction: initial;
-  gap: 0;
-  border-bottom: 1px solid #cfe2d6;
 }
 
 .nr-language-control select:hover,
@@ -441,48 +257,192 @@ select.nr-language-control:focus-visible,
   outline-offset: 2px;
 }
 
-.nr-menu-notifications {
-  margin-top: 5px;
-  border-radius: 10px;
-  background: #f7faf8;
+.nr-language-control select option,
+.tv-language-control select option {
+  background: #fff;
+  color: #174d38;
+  font-weight: 600;
 }
 
-.nr-overflow-menu > a {
-  padding: 12px;
-  border-radius: 10px;
+select.nr-language-control {
+  flex: 0 0 auto;
 }
 
-.nr-menu-logout {
-  margin-top: 8px;
-  border: 1px solid #f4d8d5;
-  border-radius: 10px;
-  background: #fff8f7;
-}
-
-@media (max-width: 760px) {
+/* Tablet */
+@media (max-width: 900px) {
   .nr-navigation {
-    gap: 8px;
+    gap: 9px;
+  }
+
+  .nr-navigation-brand {
+    gap: 7px;
+  }
+
+  .nr-navigation-brand img {
+    width: 39px;
+    height: 39px;
+  }
+
+  .nr-navigation-brand strong {
+    font-size: 16px;
+  }
+
+  .nr-navigation-brand small {
+    font-size: 9px;
+  }
+
+  .nr-primary-links {
+    gap: 2px;
   }
 
   .nr-primary-links a {
     padding: 9px 7px;
+    font-size: 12px;
+  }
+
+  .nr-overflow-trigger {
+    width: 40px;
+    height: 40px;
   }
 }
 
-@media (max-width: 480px) {
+/* Mobile: brand and menu on first row, links on second row */
+@media (max-width: 600px) {
   .nr-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
     padding: 9px 12px;
   }
 
+  .nr-navigation-brand {
+    order: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .nr-navigation-brand img {
+    width: 38px;
+    height: 38px;
+  }
+
+  .nr-navigation-brand strong {
+    font-size: 16px;
+  }
+
+  .nr-navigation-brand small {
+    font-size: 9px;
+  }
+
+  .nr-overflow {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .nr-overflow-trigger {
+    width: 40px;
+    height: 40px;
+  }
+
   .nr-primary-links {
-    gap: 4px;
+    order: 3;
+    display: flex;
+    flex: 1 0 100%;
+    justify-content: space-between;
+    gap: 3px;
+    min-width: 0;
+    padding-top: 6px;
+    border-top: 1px solid #edf2ee;
   }
 
   .nr-primary-links a {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 38px;
+    padding: 8px 3px;
     border-radius: 8px;
+    font-size: clamp(10px, 2.8vw, 12px);
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .nr-overflow-menu {
-    width: min(285px, calc(100vw - 24px));
+    width: min(300px, calc(100vw - 24px));
+    max-height: min(72vh, 520px);
+    max-height: min(72dvh, 520px);
+  }
+
+  .nr-language-control select,
+  select.nr-language-control,
+  .tv-language-control select {
+    min-height: 40px;
+    font-size: 12px;
+  }
+}
+
+/* Compact phones */
+@media (max-width: 380px) {
+  .nr-navigation {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .nr-navigation-brand {
+    gap: 6px;
+  }
+
+  .nr-navigation-brand img {
+    width: 35px;
+    height: 35px;
+  }
+
+  .nr-navigation-brand strong {
+    font-size: 15px;
+  }
+
+  .nr-navigation-brand small {
+    display: none;
+  }
+
+  .nr-primary-links {
+    gap: 2px;
+  }
+
+  .nr-primary-links a {
+    padding-right: 2px;
+    padding-left: 2px;
+    font-size: 10px;
+  }
+
+  .nr-overflow-trigger {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+/* Very narrow screens */
+@media (max-width: 340px) {
+  .nr-navigation-brand img {
+    width: 32px;
+    height: 32px;
+  }
+
+  .nr-navigation-brand strong {
+    font-size: 14px;
+  }
+
+  .nr-primary-links a {
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nr-primary-links a,
+  .nr-language-control select,
+  select.nr-language-control,
+  .tv-language-control select {
+    transition: none;
   }
 }

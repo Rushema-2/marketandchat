@@ -1747,3 +1747,724 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* NR NEXUS RESPONSIVE OVERHAUL — HOME DASHBOARD */
+
+.nexus-home,
+.nexus-home * {
+  min-width: 0;
+}
+
+.nexus-home img {
+  max-width: 100%;
+}
+
+.nexus-home h1,
+.nexus-home h2,
+.nexus-home p,
+.nexus-home strong,
+.nexus-home small,
+.nexus-home a,
+.nexus-home button {
+  overflow-wrap: anywhere;
+}
+
+.nexus-home-header,
+.nexus-hero,
+.nexus-section-heading,
+.nexus-feature-grid,
+.nexus-bottom-cta {
+  max-width: 100%;
+}
+
+.nexus-button {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
+.nexus-feature-card {
+  width: 100%;
+  min-width: 0;
+}
+
+.nexus-footer-main {
+  grid-template-columns:
+    minmax(0, 1.7fr)
+    minmax(0, 0.8fr)
+    minmax(0, 0.9fr);
+}
+
+.nexus-footer-bottom {
+  flex-wrap: wrap;
+}
+
+@media (min-width: 641px) and (max-width: 900px) {
+  .nexus-home-header {
+    width: calc(100% - 40px);
+    gap: 14px;
+  }
+
+  .nexus-home-nav {
+    gap: 16px;
+  }
+
+  .nexus-home-header-actions {
+    gap: 4px;
+  }
+
+  .nexus-home-header-actions .nexus-button {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .nexus-hero {
+    width: calc(100% - 48px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    gap: 20px;
+  }
+
+  .nexus-hero h1 {
+    font-size: clamp(36px, 5vw, 48px);
+    letter-spacing: -2px;
+  }
+
+  .nexus-orbit-two {
+    width: 380px;
+    height: 380px;
+  }
+
+  .nexus-orbit-one {
+    width: 320px;
+    height: 320px;
+  }
+
+  .nexus-section-heading,
+  .nexus-feature-grid,
+  .nexus-bottom-cta {
+    width: calc(100% - 48px);
+  }
+
+  .nexus-footer-main {
+    gap: 28px;
+  }
+}
+
+@media (max-width: 640px) {
+  .nexus-home-header {
+    width: calc(100% - 28px);
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 12px 0;
+  }
+
+  .nexus-home-header-actions {
+    flex-shrink: 0;
+  }
+
+  .nexus-home-header-actions .nexus-button {
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+
+  .nexus-hero {
+    width: calc(100% - 32px);
+    min-height: 0;
+    padding-top: 42px;
+    padding-bottom: 42px;
+  }
+
+  .nexus-hero-copy {
+    width: 100%;
+  }
+
+  .nexus-hero h1 {
+    max-width: 100%;
+    font-size: clamp(35px, 9vw, 52px);
+    letter-spacing: -2px;
+    line-height: 1.12;
+  }
+
+  .nexus-hero-description {
+    max-width: 100%;
+    line-height: 1.75;
+  }
+
+  .nexus-hero-actions {
+    align-items: stretch;
+  }
+
+  .nexus-hero-actions .nexus-button {
+    flex: 1 1 145px;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .nexus-hero-visual {
+    width: 100%;
+    min-height: 330px;
+    margin-top: 0;
+  }
+
+  .nexus-preview-card {
+    width: min(100%, 390px);
+    transform: none;
+  }
+
+  .nexus-chip-top {
+    right: 0;
+  }
+
+  .nexus-chip-bottom {
+    left: 0;
+  }
+
+  .nexus-section-heading {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .nexus-section-heading > div {
+    flex: 1 1 100%;
+  }
+
+  .nexus-section-heading p {
+    max-width: 100%;
+  }
+
+  .nexus-text-link {
+    min-height: 40px;
+  }
+
+  .nexus-bottom-cta {
+    box-sizing: border-box;
+  }
+
+  .nexus-bottom-cta > div {
+    width: 100%;
+  }
+
+  .nexus-footer-main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nexus-footer-intro {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 420px) {
+  .nexus-home-header {
+    width: calc(100% - 24px);
+    gap: 8px;
+  }
+
+  .nexus-home-brand {
+    gap: 6px;
+  }
+
+  .nexus-home-brand img {
+    width: 34px;
+    height: 34px;
+  }
+
+  .nexus-home-brand strong {
+    font-size: 15px;
+  }
+
+  .nexus-home-brand small {
+    font-size: 7px;
+  }
+
+  .nexus-home-header-actions {
+    gap: 3px;
+  }
+
+  .nexus-home-header-actions .nexus-button {
+    min-height: 37px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+
+  .nexus-hero {
+    width: calc(100% - 28px);
+    padding-top: 34px;
+  }
+
+  .nexus-hero h1 {
+    font-size: clamp(32px, 9.5vw, 40px);
+    letter-spacing: -1.6px;
+  }
+
+  .nexus-eyebrow,
+  .nexus-section-kicker {
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+
+  .nexus-hero-actions {
+    flex-direction: column;
+  }
+
+  .nexus-hero-actions .nexus-button {
+    width: 100%;
+    flex-basis: auto;
+  }
+
+  .nexus-hero-visual {
+    min-height: 285px;
+  }
+
+  .nexus-preview-card {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .nexus-preview-status {
+    padding: 6px 7px;
+    font-size: 7px;
+    letter-spacing: 0.4px;
+  }
+
+  .nexus-preview-heading {
+    margin: 17px 0 13px;
+  }
+
+  .nexus-preview-heading strong {
+    font-size: 14px;
+  }
+
+  .nexus-preview-tile {
+    min-height: 82px;
+    padding: 9px;
+  }
+
+  .nexus-preview-tile strong {
+    font-size: 10px;
+  }
+
+  .nexus-preview-tile small {
+    font-size: 8px;
+  }
+
+  .nexus-orbit {
+    display: none;
+  }
+
+  .nexus-floating-chip {
+    display: none;
+  }
+
+  .nexus-section-heading,
+  .nexus-feature-grid {
+    width: calc(100% - 28px);
+  }
+
+  .nexus-section-heading h2 {
+    font-size: 25px;
+    letter-spacing: -0.8px;
+  }
+
+  .nexus-feature-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .nexus-feature-card {
+    min-height: 0;
+    padding: 20px;
+  }
+
+  .nexus-feature-description {
+    font-size: 11px;
+  }
+
+  .nexus-feature-action {
+    padding-top: 14px;
+  }
+
+  .nexus-bottom-cta {
+    width: calc(100% - 28px);
+    margin: 36px auto;
+    padding: 24px 18px;
+  }
+
+  .nexus-bottom-cta h2 {
+    font-size: 24px;
+    letter-spacing: -0.8px;
+  }
+
+  .nexus-bottom-cta .nexus-button {
+    width: 100%;
+  }
+
+  .nexus-home-footer {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .nexus-footer-main {
+    gap: 24px 12px;
+  }
+
+  .nexus-footer-brand {
+    gap: 8px;
+  }
+
+  .nexus-footer-brand img {
+    width: 38px;
+    height: 38px;
+  }
+
+  .nexus-footer-brand strong {
+    font-size: 16px;
+  }
+
+  .nexus-footer-links a,
+  .nexus-footer-links button {
+    max-width: 100%;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 360px) {
+  .nexus-home-header {
+    width: calc(100% - 20px);
+  }
+
+  .nexus-home-brand img {
+    width: 30px;
+    height: 30px;
+  }
+
+  .nexus-home-brand strong {
+    font-size: 14px;
+  }
+
+  .nexus-home-brand small {
+    font-size: 6px;
+  }
+
+  .nexus-home-header-actions .nexus-button {
+    padding: 0 6px;
+    font-size: 9px;
+  }
+
+  .nexus-hero,
+  .nexus-section-heading,
+  .nexus-feature-grid,
+  .nexus-bottom-cta {
+    width: calc(100% - 24px);
+  }
+
+  .nexus-hero h1 {
+    font-size: 32px;
+  }
+
+  .nexus-preview-card {
+    padding: 12px;
+  }
+
+  .nexus-preview-brand {
+    font-size: 11px;
+  }
+
+  .nexus-preview-tile {
+    padding: 8px;
+  }
+
+  .nexus-footer-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nexus-footer-intro {
+    grid-column: auto;
+  }
+}
+
+/* =========================================================
+   NR NEXUS RESPONSIVE OVERHAUL — LOGIN AND SIGNUP
+   CSS only. Preserve existing authentication functionality.
+   ========================================================= */
+
+.login-page {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-top: max(28px, env(safe-area-inset-top));
+  padding-right: max(20px, env(safe-area-inset-right));
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+  padding-left: max(20px, env(safe-area-inset-left));
+}
+
+.login-page .brand,
+.login-page .login-card,
+.login-page .login-footer {
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.login-page .brand {
+  max-width: 100%;
+}
+
+.login-page .brand h1,
+.login-page .brand p,
+.login-page .card-heading h2,
+.login-page .card-heading p,
+.login-page .login-card label,
+.login-page .register-prompt,
+.login-page .error-message,
+.login-page .success-message,
+.login-page .google-phone-heading {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.login-page .login-card {
+  width: min(100%, 460px);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.login-page .login-card form {
+  width: 100%;
+  min-width: 0;
+}
+
+.login-page .login-card input {
+  min-width: 0;
+  min-height: 48px;
+  font-size: 16px;
+}
+
+.login-page .login-card form > button[type="submit"] {
+  min-width: 0;
+  min-height: 48px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.login-page .google-login-button {
+  width: 100%;
+  min-width: 0;
+}
+
+.login-page .google-login-button > div,
+.login-page .google-login-button iframe {
+  max-width: 100%;
+}
+
+.login-page .google-phone-form {
+  width: 100%;
+  min-width: 0;
+}
+
+.login-page .google-phone-form label {
+  overflow-wrap: anywhere;
+}
+
+.login-page .register-prompt {
+  max-width: 100%;
+}
+
+.login-page .register-prompt .text-button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.login-page .login-card button:focus-visible,
+.login-page .register-prompt .text-button:focus-visible,
+.login-page .auth-overlay-close:focus-visible {
+  outline: 3px solid rgba(19, 139, 112, 0.35);
+  outline-offset: 3px;
+}
+
+/* Keep long registration forms scrollable inside the overlay. */
+.auth-overlay-page {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 100vh;
+  min-height: 100dvh;
+  justify-content: flex-start;
+  align-items: center;
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding-top: max(76px, calc(env(safe-area-inset-top) + 64px));
+  padding-right: max(20px, env(safe-area-inset-right));
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  padding-left: max(20px, env(safe-area-inset-left));
+}
+
+.auth-overlay-page > .brand {
+  flex: 0 0 auto;
+  margin-bottom: 22px;
+}
+
+.auth-overlay-page .login-card {
+  flex: 0 0 auto;
+  width: min(100%, 460px);
+  max-height: none;
+}
+
+.auth-overlay-page .login-footer {
+  flex: 0 0 auto;
+  margin-top: 22px;
+}
+
+.auth-overlay-close {
+  top: max(12px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+}
+
+/* Tablets and standard mobile screens. */
+@media (max-width: 600px) {
+  .login-page {
+    justify-content: flex-start;
+    gap: 18px;
+    padding-top: max(24px, env(safe-area-inset-top));
+    padding-right: max(16px, env(safe-area-inset-right));
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+    padding-left: max(16px, env(safe-area-inset-left));
+  }
+
+  .login-page .brand {
+    gap: 10px;
+    margin-bottom: 0;
+  }
+
+  .login-page .brand-logo-image {
+    width: 46px;
+    height: 46px;
+  }
+
+  .login-page .login-card {
+    padding: 26px 22px;
+    border-radius: 20px;
+  }
+
+  .login-page .card-heading {
+    margin-bottom: 20px;
+  }
+
+  .login-page .login-card label {
+    margin-top: 15px;
+  }
+
+  .login-page .login-footer {
+    margin-top: auto;
+    padding-top: 4px;
+  }
+
+  .auth-overlay-page {
+    justify-content: flex-start;
+    gap: 0;
+    padding-top: max(66px, calc(env(safe-area-inset-top) + 56px));
+    padding-right: max(14px, env(safe-area-inset-right));
+    padding-bottom: max(22px, env(safe-area-inset-bottom));
+    padding-left: max(14px, env(safe-area-inset-left));
+  }
+
+  .auth-overlay-page > .brand {
+    margin-bottom: 18px;
+  }
+
+  .auth-overlay-page .login-card {
+    width: 100%;
+    padding: 25px 21px;
+  }
+
+  .auth-overlay-page .login-footer {
+    margin-top: 18px;
+  }
+}
+
+/* Compact phones. */
+@media (max-width: 380px) {
+  .login-page {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .login-page .brand {
+    gap: 8px;
+  }
+
+  .login-page .brand-logo-image {
+    width: 42px;
+    height: 42px;
+  }
+
+  .login-page .brand h1 {
+    font-size: 19px;
+  }
+
+  .login-page .brand p {
+    font-size: 11px;
+  }
+
+  .login-page .login-card {
+    padding: 22px 17px;
+    border-radius: 17px;
+  }
+
+  .login-page .card-heading h2 {
+    font-size: 23px;
+  }
+
+  .login-page .login-card input {
+    padding-right: 11px;
+    padding-left: 11px;
+  }
+
+  .auth-overlay-page {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .auth-overlay-page .login-card {
+    padding: 22px 16px;
+  }
+}
+
+/* Extra narrow screens. */
+@media (max-width: 340px) {
+  .login-page {
+    padding-right: 9px;
+    padding-left: 9px;
+  }
+
+  .login-page .login-card {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .login-page .card-heading h2 {
+    font-size: 21px;
+  }
+
+  .auth-overlay-page {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .auth-overlay-page .login-card {
+    padding-right: 13px;
+    padding-left: 13px;
+  }
+}
+
+@media (max-height: 620px) and (min-width: 601px) {
+  .login-page {
+    justify-content: flex-start;
+    padding-top: 20px;
+  }
+
+  .auth-overlay-page {
+    justify-content: flex-start;
+  }
+}
