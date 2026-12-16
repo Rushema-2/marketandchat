@@ -593,15 +593,15 @@ function App() {
           <Route path="/" element={<HomeDashboard onAuth={setAuthMode} />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<LoginPage initialPage="register" />} />
-          <Route path="/marketplace" element={<Marketplace />} />
+          <Route path="/marketplace" element={<ProtectedRoute><Marketplace /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-          <Route path="/services/:id" element={<ServiceDetails />} />
-          <Route path="/services" element={<Services />} />
-          <Route path="/tv" element={<NexusTV />} />
-          <Route path="/tv/:id" element={<WatchVideo />} />
+          <Route path="/services/:id" element={<ProtectedRoute><ServiceDetails /></ProtectedRoute>} />
+          <Route path="/services" element={<ProtectedRoute><Services /></ProtectedRoute>} />
+          <Route path="/tv" element={<ProtectedRoute><NexusTV /></ProtectedRoute>} />
+          <Route path="/tv/:id" element={<ProtectedRoute><WatchVideo /></ProtectedRoute>} />
           <Route path="/favorites" element={<ProtectedRoute><Favorites /></ProtectedRoute>} />
-          <Route path="/product/:id" element={<ProductDetails />} />
-          <Route path="/store/:sellerId" element={<SellerStore />} />
+          <Route path="/product/:id" element={<ProtectedRoute><ProductDetails /></ProtectedRoute>} />
+          <Route path="/store/:sellerId" element={<ProtectedRoute><SellerStore /></ProtectedRoute>} />
           <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
           <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
           <Route path="/referrals" element={<ProtectedRoute><Referrals /></ProtectedRoute>} />
