@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import api from '../api'
 import './Profile.css'
@@ -18,6 +19,7 @@ const defaultEmailPreferences = {
 }
 
 export default function Profile() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { logout: clearSession } = useAuth()
   const [profile, setProfile] = useState(emptyProfile)
@@ -58,7 +60,7 @@ export default function Profile() {
             navigate('/login', { replace: true })
             return
           }
-          setError(err.response?.data?.message || 'Could not load your profile.')
+          setError(err.response?.data?.message || t('profile.loadFailed'))
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -69,7 +71,7 @@ export default function Profile() {
     return () => {
       cancelled = true
     }
-  }, [clearSession, navigate])
+  }, [clearSession, navigate, t])
 
   useEffect(() => {
     let cancelled = false
@@ -87,7 +89,7 @@ export default function Profile() {
       } catch (err) {
         if (!cancelled) {
           setEmailPreferencesError(
-            err.response?.data?.message || 'Could not load email preferences.'
+            err.response?.data?.message || t('profile.loadPreferencesFailed')
           )
         }
       } finally {
@@ -99,7 +101,7 @@ export default function Profile() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [t])
 
   function changeEmailPreference(name, checked) {
     setEmailPreferences((previous) => ({
@@ -127,11 +129,11 @@ export default function Profile() {
         services: data.preferences?.services === true,
       })
       setEmailPreferencesNotice(
-        data.message || 'Email preferences saved successfully.'
+        data.message || t('profile.preferencesSaved')
       )
     } catch (err) {
       setEmailPreferencesError(
-        err.response?.data?.message || 'Could not save email preferences.'
+        err.response?.data?.message || t('profile.savePreferencesFailed')
       )
     } finally {
       setEmailPreferencesSaving(false)
@@ -175,9 +177,9 @@ export default function Profile() {
         }
       }
 
-      setNotice(data.message || 'Profile updated successfully.')
+      setNotice(data.message || t('profile.saved'))
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not update your profile.')
+      setError(err.response?.data?.message || t('profile.saveFailed'))
     } finally {
       setSaving(false)
     }
@@ -194,17 +196,17 @@ export default function Profile() {
           </span>
         </Link>
 
-        <nav className="profile-nav" aria-label="Profile navigation">
-          <Link to="/marketplace">Marketplace</Link>
-          <Link className="profile-nav-active" to="/profile">My Profile</Link>
+        <nav className="profile-nav" aria-label={t("profile.title")}>
+          <Link to="/marketplace">{t("nav.marketplace")}</Link>
+          <Link className="profile-nav-active" to="/profile">{t("profile.title")}</Link>
         </nav>
       </header>
 
       <section className="profile-content">
         <div className="profile-heading">
-          <p className="profile-eyebrow">YOUR ACCOUNT</p>
-          <h1>My Profile</h1>
-          <p>View and update your personal account information.</p>
+          <p className="profile-eyebrow">{t("profile.eyebrow")}</p>
+          <h1>{t("profile.title")}</h1>
+          <p>{t("profile.description")}</p>
         </div>
 
         <section className="profile-card">
@@ -213,13 +215,13 @@ export default function Profile() {
               <img src="/nr-nexus-logo.png" alt="" />
             </div>
             <div>
-              <h2>Personal information</h2>
-              <p>Keep your contact details up to date.</p>
+              <h2>{t("profile.personalInfo")}</h2>
+              <p>{t("profile.keepDetails")}</p>
             </div>
           </div>
 
           {loading ? (
-            <p className="profile-message">Loading your profile...</p>
+            <p className="profile-message">{t("profile.loading")}</p>
           ) : (
             <>
               {error && <p className="profile-error" role="alert">{error}</p>}
@@ -228,7 +230,7 @@ export default function Profile() {
               <form className="profile-form" onSubmit={saveProfile}>
                 <div className="profile-form-grid">
                   <label>
-                    First name
+                    {t("profile.firstName")}
                     <input
                       name="firstName"
                       value={profile.firstName}
@@ -240,7 +242,7 @@ export default function Profile() {
                   </label>
 
                   <label>
-                    Last name
+                    {t("profile.lastName")}
                     <input
                       name="lastName"
                       value={profile.lastName}
@@ -252,7 +254,7 @@ export default function Profile() {
                   </label>
 
                   <label>
-                    Email address
+                    {t("profile.email")}
                     <input
                       name="email"
                       type="email"
@@ -264,7 +266,7 @@ export default function Profile() {
                   </label>
 
                   <label>
-                    Phone number
+                    {t("profile.phone")}
                     <input
                       name="phone"
                       type="tel"
@@ -278,10 +280,10 @@ export default function Profile() {
 
                 <div className="profile-form-actions">
                   <Link className="profile-back-button" to="/marketplace">
-                    Back to Marketplace
+                    {t("profile.back")}
                   </Link>
                   <button type="submit" disabled={saving}>
-                    {saving ? 'Saving...' : 'Save changes'}
+                    {saving ? t('profile.saving') : t('profile.save')}
                   </button>
                 </div>
               </form>
@@ -295,8 +297,8 @@ export default function Profile() {
               <span className="email-preferences-icon">✉</span>
             </div>
             <div>
-              <h2>Email notifications</h2>
-              <p>Choose which new content updates you want to receive by email.</p>
+              <h2>{t("profile.emailNotifications")}</h2>
+              <p>{t("profile.emailDescription")}</p>
             </div>
           </div>
 
@@ -308,13 +310,13 @@ export default function Profile() {
           )}
 
           {emailPreferencesLoading ? (
-            <p className="profile-message">Loading email preferences...</p>
+            <p className="profile-message">{t("profile.loadingEmail")}</p>
           ) : (
             <form onSubmit={saveEmailPreferences} className="email-preferences-form">
               <label className="email-preference-option">
                 <span>
-                  <strong>Marketplace updates</strong>
-                  <small>Get an email when new products are published.</small>
+                  <strong>{t("profile.marketplaceUpdates")}</strong>
+                  <small>{t("profile.marketplaceDescription")}</small>
                 </span>
                 <input
                   type="checkbox"
@@ -327,8 +329,8 @@ export default function Profile() {
 
               <label className="email-preference-option">
                 <span>
-                  <strong>Nexus TV videos</strong>
-                  <small>Get an email when new videos are published.</small>
+                  <strong>{t("profile.tvVideos")}</strong>
+                  <small>{t("profile.tvDescription")}</small>
                 </span>
                 <input
                   type="checkbox"
@@ -341,8 +343,8 @@ export default function Profile() {
 
               <label className="email-preference-option">
                 <span>
-                  <strong>Services and jobs</strong>
-                  <small>Get an email when new services or jobs are listed.</small>
+                  <strong>{t("profile.servicesJobs")}</strong>
+                  <small>{t("profile.servicesDescription")}</small>
                 </span>
                 <input
                   type="checkbox"
@@ -355,10 +357,10 @@ export default function Profile() {
 
               <div className="profile-form-actions">
                 <span className="email-preferences-hint">
-                  You can change these settings at any time.
+                  {t("profile.changeSettings")}
                 </span>
                 <button type="submit" disabled={emailPreferencesSaving}>
-                  {emailPreferencesSaving ? 'Saving...' : 'Save preferences'}
+                  {emailPreferencesSaving ? t('profile.saving') : t('profile.savePreferences')}
                 </button>
               </div>
             </form>

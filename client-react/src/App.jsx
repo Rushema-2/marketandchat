@@ -1,5 +1,6 @@
 
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { captureMarketingAttribution } from './services/marketingAttribution'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
@@ -28,6 +29,7 @@ const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 import './App.css'
 
 function LoginPage({ initialPage, onClose }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
   const { setSession } = useAuth()
@@ -186,7 +188,7 @@ function LoginPage({ initialPage, onClose }) {
           type="button"
           className="auth-overlay-close"
           onClick={onClose}
-          aria-label="Close sign in"
+          aria-label={t("auth.closeSignIn")}
         >
           ×
         </button>
@@ -201,74 +203,74 @@ function LoginPage({ initialPage, onClose }) {
 
       <section className="login-card">
         <div className="card-heading">
-          <h2>Welcome back!</h2>
-          <p>Sign in to your account to continue.</p>
+          <h2>{t("auth.welcome")}</h2>
+          <p>{t("auth.signInDescription")}</p>
         </div>
 
         <form onSubmit={handleLogin}>
-          <label htmlFor="email">Email address</label>
+          <label htmlFor="email">{t("auth.email")}</label>
           <input
             id="email"
             type="email"
             autoComplete="email"
-            placeholder="you@example.com"
+            placeholder={t("auth.emailPlaceholder")}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             required
           />
 
-          <label htmlFor="password">Password</label>
+          <label htmlFor="password">{t("auth.password")}</label>
           <input
             id="password"
             type="password"
             autoComplete="current-password"
-            placeholder="Enter your password"
+            placeholder={t("auth.passwordPlaceholder")}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             required
           />
 
           <div className="form-links">
-            <a href="/forgot-password.html">Forgot password?</a>
+            <a href="/forgot-password.html">{t("auth.forgotPassword")}</a>
           </div>
 
           {error && <p className="error-message" role="alert">{error}</p>}
 
           <button type="submit" disabled={loading}>
-            {loading ? 'Signing in...' : 'Sign in'}
+            {loading ? t("auth.signingIn") : t("auth.signIn")}
           </button>
         </form>
 
-        <div className="google-login-divider"><span>OR</span></div>
+        <div className="google-login-divider"><span>{t("auth.or")}</span></div>
 
         {pendingGoogleCredential ? (
           <form onSubmit={handleGooglePhoneSubmit} className="google-phone-form">
             <p className="google-phone-heading">
-              Complete your account with a phone number
+              {t("auth.completeGoogle")}
             </p>
-            <label htmlFor="google-phone">Phone number</label>
+            <label htmlFor="google-phone">{t("auth.phone")}</label>
             <input
               id="google-phone"
               type="tel"
               autoComplete="tel"
-              placeholder="Enter your phone number"
+              placeholder={t("auth.phonePlaceholder")}
               value={googlePhone}
               onChange={(event) => setGooglePhone(event.target.value)}
               required
             />
             <label htmlFor="google-referral-code">
-              Referral code (optional)
+              {t("auth.referralCode")}
             </label>
             <input
               id="google-referral-code"
               type="text"
               autoComplete="off"
-              placeholder="Enter a friend's referral code"
+              placeholder={t("auth.referralPlaceholder")}
               value={googleReferralCode}
               onChange={(event) => setGoogleReferralCode(event.target.value)}
             />
             <button type="submit" disabled={googleLoading}>
-              {googleLoading ? 'Please wait...' : 'Continue'}
+              {googleLoading ? t("auth.pleaseWait") : t("auth.continue")}
             </button>
             <button
               type="button"
@@ -280,32 +282,32 @@ function LoginPage({ initialPage, onClose }) {
                 setError('')
               }}
             >
-              Cancel
+              {t("auth.cancel")}
             </button>
           </form>
         ) : (
           <div className="google-login-button">
             <GoogleLogin
               onSuccess={handleGoogleSuccess}
-              onError={() => setError('Google sign-in was cancelled or failed.')}
+              onError={() => setError(t('auth.googleCancelled'))}
               text="continue_with"
               shape="rectangular"
               width="100%"
             />
             {googleLoading && (
-              <p className="google-loading-message">Signing in with Google...</p>
+              <p className="google-loading-message">{t("auth.googleLoading")}</p>
             )}
           </div>
         )}
 
         <p className="register-prompt">
-          Don't have an account?{' '}
+          {t('auth.noAccount')}{' '}
           <button
             className="text-button"
             type="button"
             onClick={() => setPage('register')}
           >
-            Sign up
+            {t("auth.signUp")}
           </button>
         </p>
       </section>
@@ -319,30 +321,31 @@ function LoginPage({ initialPage, onClose }) {
 
 
 function HomeDashboard({ onAuth }) {
+  const { t } = useTranslation()
   const features = [
     {
       icon: "🛍️",
-      title: "Marketplace",
-      description: "Discover products, connect with sellers and find what you need.",
-      action: "Explore marketplace",
+      title: t("home.features.marketplace.title"),
+      description: t("home.features.marketplace.description"),
+      action: t("home.features.marketplace.action"),
     },
     {
       icon: "💬",
-      title: "Chat & Connect",
-      description: "Connect with people and communicate directly with your community.",
-      action: "Start connecting",
+      title: t("home.features.chat.title"),
+      description: t("home.features.chat.description"),
+      action: t("home.features.chat.action"),
     },
     {
       icon: "🎬",
-      title: "Nexus TV",
-      description: "Discover and watch videos shared by the NR Nexus community.",
-      action: "Explore Nexus TV",
+      title: t("home.features.tv.title"),
+      description: t("home.features.tv.description"),
+      action: t("home.features.tv.action"),
     },
     {
       icon: "🧰",
-      title: "Services",
-      description: "Find useful services and connect with service providers.",
-      action: "Discover services",
+      title: t("home.features.services.title"),
+      description: t("home.features.services.description"),
+      action: t("home.features.services.action"),
     },
   ]
 
@@ -357,9 +360,9 @@ function HomeDashboard({ onAuth }) {
           </span>
         </a>
 
-        <nav className="nexus-home-nav" aria-label="Main navigation">
-          <a href="#features">Discover</a>
-          <a href="#about">About</a>
+        <nav className="nexus-home-nav" aria-label={t("nav.mainNavigation")}>
+          <a href="#features">{t("home.discover")}</a>
+          <a href="#about">{t("home.about")}</a>
         </nav>
 
         <div className="nexus-home-header-actions">
@@ -368,14 +371,14 @@ function HomeDashboard({ onAuth }) {
             className="nexus-button nexus-button-ghost"
             onClick={() => onAuth("login")}
           >
-            Sign In
+            {t("home.signIn")}
           </button>
           <button
             type="button"
             className="nexus-button nexus-button-primary nexus-header-signup"
             onClick={() => onAuth("register")}
           >
-            Sign Up <span aria-hidden="true">→</span>
+            {t("home.signUp")} <span aria-hidden="true">→</span>
           </button>
         </div>
       </header>
@@ -384,17 +387,16 @@ function HomeDashboard({ onAuth }) {
         <div className="nexus-hero-copy">
           <div className="nexus-eyebrow">
             <span className="nexus-live-dot" />
-            YOUR WORLD. ONE PLATFORM.
+            {t("home.eyebrow")}
           </div>
 
           <h1>
-            Connect. Discover.
-            <span> Grow together.</span>
+            {t("home.heroTitle")}
+            <span> {t("home.heroHighlight")}</span>
           </h1>
 
           <p className="nexus-hero-description">
-            Welcome to NR Nexus — a place to discover products, connect with
-            people, explore services and share experiences, all in one community.
+            {t("home.heroDescription")}
           </p>
 
           <div className="nexus-hero-actions">
@@ -403,24 +405,24 @@ function HomeDashboard({ onAuth }) {
               className="nexus-button nexus-button-primary nexus-hero-cta"
               onClick={() => onAuth("register")}
             >
-              Create your free account <span aria-hidden="true">→</span>
+              {t("home.createAccount")} <span aria-hidden="true">→</span>
             </button>
             <button
               type="button"
               className="nexus-button nexus-button-outline"
               onClick={() => onAuth("login")}
             >
-              Sign in to NR Nexus
+              {t("home.signInToNexus")}
             </button>
           </div>
 
           <div className="nexus-hero-note">
             <span aria-hidden="true">✓</span>
-            Join NR Nexus and become part of the community.
+            {t("home.joinCommunity")}
           </div>
         </div>
 
-        <div className="nexus-hero-visual" aria-label="NR Nexus platform preview">
+        <div className="nexus-hero-visual" aria-label={t("home.previewLabel")}>
           <div className="nexus-orbit nexus-orbit-one" />
           <div className="nexus-orbit nexus-orbit-two" />
 
@@ -430,34 +432,34 @@ function HomeDashboard({ onAuth }) {
                 <img src="/nr-nexus-logo.png" alt="" />
                 <span>NR Nexus</span>
               </div>
-              <span className="nexus-preview-status">COMMUNITY</span>
+              <span className="nexus-preview-status">{t("home.community")}</span>
             </div>
 
             <div className="nexus-preview-heading">
-              <span>Your next connection starts here.</span>
-              <strong>One platform. More possibilities.</strong>
+              <span>{t("home.nextConnection")}</span>
+              <strong>{t("home.possibilities")}</strong>
             </div>
 
             <div className="nexus-preview-tiles">
               <div className="nexus-preview-tile nexus-tile-market">
                 <span>🛍️</span>
-                <strong>Marketplace</strong>
-                <small>Discover & trade</small>
+                <strong>{t("home.features.marketplace.title")}</strong>
+                <small>{t("home.discoverTrade")}</small>
               </div>
               <div className="nexus-preview-tile nexus-tile-chat">
                 <span>💬</span>
-                <strong>Connect</strong>
-                <small>Chat together</small>
+                <strong>{t("home.connect")}</strong>
+                <small>{t("home.chatTogether")}</small>
               </div>
               <div className="nexus-preview-tile nexus-tile-video">
                 <span>🎬</span>
                 <strong>Nexus TV</strong>
-                <small>Watch & share</small>
+                <small>{t("home.watchShare")}</small>
               </div>
               <div className="nexus-preview-tile nexus-tile-services">
                 <span>✨</span>
-                <strong>Services</strong>
-                <small>Explore more</small>
+                <strong>{t("home.features.services.title")}</strong>
+                <small>{t("home.exploreMore")}</small>
               </div>
             </div>
 
@@ -472,10 +474,10 @@ function HomeDashboard({ onAuth }) {
           </div>
 
           <div className="nexus-floating-chip nexus-chip-top">
-            <span>✦</span> Discover more
+            <span>✦</span> {t("home.discoverMore")}
           </div>
           <div className="nexus-floating-chip nexus-chip-bottom">
-            <span>●</span> Connect together
+            <span>●</span> {t("home.connectTogether")}
           </div>
         </div>
       </section>
@@ -483,16 +485,16 @@ function HomeDashboard({ onAuth }) {
       <section className="nexus-features" id="features">
         <div className="nexus-section-heading">
           <div>
-            <span className="nexus-section-kicker">EXPLORE NR NEXUS</span>
-            <h2>Everything connected.</h2>
-            <p>Discover the tools and experiences waiting for you.</p>
+            <span className="nexus-section-kicker">{t("home.exploreNexus")}</span>
+            <h2>{t("home.everythingConnected")}</h2>
+            <p>{t("home.featuresDescription")}</p>
           </div>
           <button
             type="button"
             className="nexus-text-link"
             onClick={() => onAuth("register")}
           >
-            Get started <span aria-hidden="true">→</span>
+            {t("home.getStarted")} <span aria-hidden="true">→</span>
           </button>
         </div>
 
@@ -519,23 +521,23 @@ function HomeDashboard({ onAuth }) {
 
       <section className="nexus-bottom-cta">
         <div>
-          <span className="nexus-section-kicker">YOUR COMMUNITY STARTS HERE</span>
-          <h2>Ready to be part of NR Nexus?</h2>
-          <p>Create your account and start exploring the platform.</p>
+          <span className="nexus-section-kicker">{t("home.communityStarts")}</span>
+          <h2>{t("home.ready")}</h2>
+          <p>{t("home.startExploring")}</p>
         </div>
         <button
           type="button"
           className="nexus-button nexus-button-light"
           onClick={() => onAuth("register")}
         >
-          Join NR Nexus <span aria-hidden="true">→</span>
+          {t("home.join")} <span aria-hidden="true">→</span>
         </button>
       </section>
 
       <footer className="nexus-home-footer">
         <div className="nexus-footer-main">
           <div className="nexus-footer-intro">
-            <a className="nexus-footer-brand" href="/" aria-label="NR Nexus home">
+            <a className="nexus-footer-brand" href="/" aria-label={t("home.aboutNexus")}>
               <img src="/nr-nexus-logo.png" alt="" />
               <span>
                 <strong>NR Nexus</strong>
@@ -543,28 +545,27 @@ function HomeDashboard({ onAuth }) {
               </span>
             </a>
             <p>
-              One community to discover products, connect with people, explore
-              services and share what matters.
+              {t("home.heroDescription")}
             </p>
           </div>
 
           <div className="nexus-footer-links">
-            <strong>Explore</strong>
-            <a href="#about">About NR Nexus</a>
-            <a href="#features">Our features</a>
-            <a href="#features">Marketplace · Services · TV</a>
+            <strong>{t("home.explore")}</strong>
+            <a href="#about">{t("home.aboutNexus")}</a>
+            <a href="#features">{t("home.ourFeatures")}</a>
+            <a href="#features">{t("home.marketplaceServicesTV")}</a>
           </div>
 
           <div className="nexus-footer-links">
-            <strong>Your account</strong>
-            <button type="button" onClick={() => onAuth("login")}>Sign in</button>
-            <button type="button" onClick={() => onAuth("register")}>Create an account</button>
+            <strong>{t("home.yourAccount")}</strong>
+            <button type="button" onClick={() => onAuth("login")}>{t("home.signIn")}</button>
+            <button type="button" onClick={() => onAuth("register")}>{t("home.createAccountLink")}</button>
           </div>
         </div>
 
         <div className="nexus-footer-bottom">
-          <span>© {new Date().getFullYear()} NR Nexus. All rights reserved.</span>
-          <span>Connect. Discover. Grow together.</span>
+          <span>© {new Date().getFullYear()} NR Nexus. {t("home.allRights")}</span>
+          <span>{t("home.footerTagline")}</span>
         </div>
       </footer>
     </main>

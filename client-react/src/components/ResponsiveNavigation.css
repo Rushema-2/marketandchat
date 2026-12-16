@@ -225,3 +225,264 @@
     font-size: 10px;
   }
 }
+
+/* Language selector */
+.nr-language-control {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px 12px;
+  border-bottom: 1px solid #e7eee9;
+}
+
+.nr-language-control label {
+  color: #43564d;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.nr-language-control select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #dce9e1;
+  border-radius: 9px;
+  background: #f8fbf9;
+  color: #174d38;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.nr-language-control select:focus {
+  outline: 2px solid #087b55;
+  outline-offset: 2px;
+}
+
+/* =====================================================
+   NR NEXUS — UNIFIED LANGUAGE SELECTOR
+   Shared visual style for Navigation, Services and TV
+===================================================== */
+
+.nr-language-control,
+.tv-language-control {
+  box-sizing: border-box;
+}
+
+.nr-language-control select,
+select.nr-language-control,
+.tv-language-control select {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  min-width: 142px;
+  min-height: 42px;
+  padding: 9px 36px 9px 13px;
+  border: 1px solid #cfe2d7;
+  border-radius: 11px;
+  background-color: #f6fbf8;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23087550' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  color: #075b42;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+
+.nr-language-control select:hover,
+select.nr-language-control:hover,
+.tv-language-control select:hover {
+  border-color: #087b55;
+  background-color: #edf8f1;
+}
+
+.nr-language-control select:focus-visible,
+select.nr-language-control:focus-visible,
+.tv-language-control select:focus-visible {
+  outline: 3px solid rgba(8, 123, 85, .2);
+  outline-offset: 2px;
+  border-color: #087b55;
+}
+
+.nr-language-control select option,
+.tv-language-control select option {
+  background: #fff;
+  color: #174d38;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .nr-language-control select,
+  select.nr-language-control,
+  .tv-language-control select {
+    min-width: 130px;
+    min-height: 40px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nr-language-control select,
+  select.nr-language-control,
+  .tv-language-control select {
+    transition: none;
+  }
+}
+
+/* ===== NR NEXUS PREMIUM NAVIGATION & LANGUAGE MENU ===== */
+
+.nr-navigation {
+  min-height: 68px;
+  gap: 18px;
+  padding: 10px clamp(14px, 3vw, 38px);
+}
+
+.nr-navigation-brand {
+  gap: 11px;
+}
+
+.nr-navigation-brand img {
+  width: 46px;
+  height: 46px;
+}
+
+.nr-primary-links {
+  flex: 1;
+  gap: 5px;
+}
+
+.nr-primary-links a {
+  padding: 11px 13px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.nr-overflow-trigger {
+  border: 1px solid #d5e7dc;
+  background: linear-gradient(145deg, #f5fbf7, #eaf5ee);
+  box-shadow: 0 2px 7px rgba(7, 91, 66, .07);
+}
+
+.nr-overflow-menu {
+  z-index: 200;
+  width: 285px;
+  padding: 12px;
+  border: 1px solid #dcebe1;
+  border-radius: 17px;
+  box-shadow: 0 18px 48px rgba(13, 55, 38, .18);
+}
+
+.nr-language-control {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid #e3eee7;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #f8fcf9, #eff8f2);
+}
+
+.nr-language-control label {
+  color: #315b48;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .2px;
+}
+
+.nr-language-control select,
+select.nr-language-control,
+.tv-language-control select {
+  display: block;
+  width: 100%;
+  min-width: 145px;
+  min-height: 44px;
+  padding: 10px 38px 10px 13px;
+  border: 1px solid #cfe2d6;
+  border-radius: 11px;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23075b42' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+  color: #075b42;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+  box-sizing: border-box;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+select.nr-language-control {
+  flex: 0 0 auto;
+  display: block;
+  flex-direction: initial;
+  gap: 0;
+  border-bottom: 1px solid #cfe2d6;
+}
+
+.nr-language-control select:hover,
+select.nr-language-control:hover,
+.tv-language-control select:hover {
+  border-color: #07845a;
+  box-shadow: 0 0 0 3px rgba(8, 123, 85, .08);
+}
+
+.nr-language-control select:focus-visible,
+select.nr-language-control:focus-visible,
+.tv-language-control select:focus-visible {
+  outline: 3px solid rgba(8, 123, 85, .18);
+  outline-offset: 2px;
+}
+
+.nr-menu-notifications {
+  margin-top: 5px;
+  border-radius: 10px;
+  background: #f7faf8;
+}
+
+.nr-overflow-menu > a {
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.nr-menu-logout {
+  margin-top: 8px;
+  border: 1px solid #f4d8d5;
+  border-radius: 10px;
+  background: #fff8f7;
+}
+
+@media (max-width: 760px) {
+  .nr-navigation {
+    gap: 8px;
+  }
+
+  .nr-primary-links a {
+    padding: 9px 7px;
+  }
+}
+
+@media (max-width: 480px) {
+  .nr-navigation {
+    padding: 9px 12px;
+  }
+
+  .nr-primary-links {
+    gap: 4px;
+  }
+
+  .nr-primary-links a {
+    border-radius: 8px;
+  }
+
+  .nr-overflow-menu {
+    width: min(285px, calc(100vw - 24px));
+  }
+}

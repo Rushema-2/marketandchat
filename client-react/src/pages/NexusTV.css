@@ -398,3 +398,239 @@
   border-radius: 999px;
   background: #087e70;
 }
+
+/* NR Nexus unified language selector in TV header */
+.tv-language-control {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 520px) {
+  .tv-header nav {
+    width: 100%;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .tv-language-control {
+    margin-left: auto;
+  }
+}
+
+/* ===== NR NEXUS PREMIUM TV HEADER ===== */
+
+.tv-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  min-height: 78px;
+  padding: 12px clamp(16px, 4vw, 56px);
+  background: rgba(255, 255, 255, .98);
+  border-bottom: 1px solid #e2ece6;
+  box-shadow: 0 4px 18px rgba(15, 65, 44, .055);
+}
+
+.tv-brand {
+  color: #075b42;
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: -.5px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tv-header nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: clamp(8px, 1.5vw, 22px);
+}
+
+.tv-header nav a {
+  padding: 10px 12px;
+  border-radius: 9px;
+  color: #425b4e;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background .2s ease, color .2s ease;
+}
+
+.tv-header nav a:hover {
+  color: #087b55;
+  background: #eaf6ee;
+}
+
+.tv-language-control {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.tv-language-control select {
+  width: 155px;
+}
+
+@media (max-width: 650px) {
+  .tv-header {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 13px 4%;
+  }
+
+  .tv-brand {
+    font-size: 19px;
+  }
+
+  .tv-header nav {
+    justify-content: flex-start;
+    gap: 5px;
+    padding-top: 8px;
+    border-top: 1px solid #edf2ee;
+  }
+
+  .tv-header nav a {
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+
+  .tv-language-control {
+    margin-left: auto;
+  }
+
+  .tv-language-control select {
+    width: 140px;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .tv-header nav {
+    flex-wrap: wrap;
+  }
+
+  .tv-language-control {
+    margin-left: 0;
+  }
+}
+
+
+/* ===== NR NEXUS COMPACT LANGUAGE MENU ===== */
+
+.nr-language-menu {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin: 0;
+  z-index: 30;
+}
+
+.nr-language-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 13px;
+  border: 1px solid #dce9e1;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #245443;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(15, 65, 44, .045);
+  transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+.nr-language-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.nr-language-menu > summary:hover,
+.nr-language-menu[open] > summary {
+  border-color: #8bbba0;
+  background: #f0f8f3;
+  box-shadow: 0 3px 12px rgba(15, 65, 44, .09);
+}
+
+.nr-language-menu > summary:focus-visible,
+.nr-language-menu-options button:focus-visible {
+  outline: 3px solid rgba(8, 126, 112, .25);
+  outline-offset: 2px;
+}
+
+.nr-language-menu-dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 24px;
+  color: #087e70;
+  font-size: 23px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.nr-language-menu-options {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  display: grid;
+  gap: 4px;
+  width: 190px;
+  padding: 7px;
+  border: 1px solid #e0ebe4;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 14px 35px rgba(15, 45, 30, .16);
+  z-index: 100;
+}
+
+.nr-language-menu-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #385447;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease;
+}
+
+.nr-language-menu-options button:hover,
+.nr-language-menu-options button.active {
+  background: #eaf6ee;
+  color: #08734f;
+}
+
+.nr-language-menu-options button.active {
+  font-weight: 800;
+}
+
+@media (max-width: 600px) {
+  .nr-language-menu > summary {
+    min-height: 40px;
+    padding: 0 10px;
+    gap: 7px;
+    font-size: 12px;
+  }
+
+  .nr-language-menu-options {
+    width: 175px;
+  }
+}

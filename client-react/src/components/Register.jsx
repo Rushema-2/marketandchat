@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { registerUser } from '../services/authService'
 
 export default function Register({ onLogin, onClose }) {
+  const { t } = useTranslation()
   const [form, setForm] = useState({
     firstName: '',
     lastName: '',
@@ -26,12 +28,12 @@ export default function Register({ onLogin, onClose }) {
     setMessage('')
 
     if (form.password !== form.confirmPassword) {
-      setError('Passwords do not match.')
+      setError(t('register.passwordMismatch'))
       return
     }
 
     if (form.password.length < 6) {
-      setError('Password must be at least 6 characters long.')
+      setError(t('register.passwordLength'))
       return
     }
 
@@ -47,7 +49,7 @@ export default function Register({ onLogin, onClose }) {
         referralCode: form.referralCode.trim().toUpperCase(),
       })
 
-      setMessage('Account created successfully! You can now sign in.')
+      setMessage(t('register.success'))
       setForm({
         firstName: '',
         lastName: '',
@@ -60,7 +62,7 @@ export default function Register({ onLogin, onClose }) {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        'Registration failed. Please try again.'
+        t('register.failed')
       )
     } finally {
       setLoading(false)
@@ -74,7 +76,7 @@ export default function Register({ onLogin, onClose }) {
           type="button"
           className="auth-overlay-close"
           onClick={onClose}
-          aria-label="Close sign up"
+          aria-label={t("auth.closeSignUp")}
         >
           ×
         </button>
@@ -89,43 +91,43 @@ export default function Register({ onLogin, onClose }) {
 
       <section className="login-card">
         <div className="card-heading">
-          <h2>Create an account</h2>
-          <p>Enter your details to get started with NR Nexus.</p>
+          <h2>{t("register.title")}</h2>
+          <p>{t("register.description")}</p>
         </div>
 
         <form onSubmit={handleSubmit}>
-          <label htmlFor="firstName">First name</label>
+          <label htmlFor="firstName">{t("register.firstName")}</label>
           <input id="firstName" name="firstName" autoComplete="given-name"
             value={form.firstName} onChange={handleChange} required />
 
-          <label htmlFor="lastName">Last name</label>
+          <label htmlFor="lastName">{t("register.lastName")}</label>
           <input id="lastName" name="lastName" autoComplete="family-name"
             value={form.lastName} onChange={handleChange} required />
 
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email">{t("register.email")}</label>
           <input id="email" name="email" type="email" autoComplete="email"
             value={form.email} onChange={handleChange} required />
 
-          <label htmlFor="phone">Phone number</label>
+          <label htmlFor="phone">{t("register.phone")}</label>
           <input id="phone" name="phone" type="tel" autoComplete="tel"
             value={form.phone} onChange={handleChange} required />
 
-          <label htmlFor="referralCode">Referral code (optional)</label>
+          <label htmlFor="referralCode">{t("register.referralCode")}</label>
           <input
             id="referralCode"
             name="referralCode"
             autoComplete="off"
-            placeholder="Enter a friend's referral code"
+            placeholder={t("register.referralPlaceholder")}
             value={form.referralCode}
             onChange={handleChange}
           />
 
-          <label htmlFor="password">Password</label>
+          <label htmlFor="password">{t("register.password")}</label>
           <input id="password" name="password" type="password"
             autoComplete="new-password" value={form.password}
             onChange={handleChange} required minLength={6} />
 
-          <label htmlFor="confirmPassword">confirmPassword</label>
+          <label htmlFor="confirmPassword">{t("register.confirmPassword")}</label>
           <input id="confirmPassword" name="confirmPassword" type="password"
             autoComplete="new-password" value={form.confirmPassword}
             onChange={handleChange} required minLength={6} />
@@ -134,14 +136,14 @@ export default function Register({ onLogin, onClose }) {
           {message && <p className="success-message" role="status">{message}</p>}
 
           <button type="submit" disabled={loading}>
-            {loading ? 'Creating account...' : 'Sign up'}
+            {loading ? t('register.creating') : t('register.signUp')}
           </button>
         </form>
 
         <p className="register-prompt">
-          Already have an account?{' '}
+          {t('auth.alreadyHaveAccount')}{' '}
           <button className="text-button" type="button" onClick={onLogin}>
-            Sign in
+            {t("auth.signIn")}
           </button>
         </p>
       </section>

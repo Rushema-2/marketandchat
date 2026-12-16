@@ -1,16 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import api from '../api'
 import './Services.css'
-
-const tabs = [
-  { value: 'all', label: 'All listings' },
-  { value: 'job', label: 'Find a job' },
-  { value: 'service', label: 'Find services' },
-  { value: 'professional', label: 'Professionals' },
-  { value: 'mine', label: 'My listings' },
-]
 
 const categories = [
   'Construction',
@@ -45,7 +38,16 @@ const emptyForm = {
 
 function Services() {
   const navigate = useNavigate()
+  const { t, i18n } = useTranslation()
   const { logout: clearSession } = useAuth()
+  const tabs = [
+    { value: 'all', label: t('services.tabs.all') },
+    { value: 'job', label: t('services.tabs.job') },
+    { value: 'service', label: t('services.tabs.service') },
+    { value: 'professional', label: t('services.tabs.professional') },
+    { value: 'mine', label: t('services.tabs.mine') },
+  ]
+  const categoryLabel = (item) => t(`services.categories.${item === 'Home care' ? 'homeCare' : item.toLowerCase()}`)
   const [activeTab, setActiveTab] = useState('all')
   const [services, setServices] = useState([])
   const [currentPage, setCurrentPage] = useState(1)
@@ -112,12 +114,12 @@ function Services() {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        'Could not load listings. Please try again.'
+        t('services.loadFailed')
       )
     } finally {
       setLoading(false)
     }
-  }, [activeTab, search, location, category, currentPage])
+  }, [activeTab, search, location, category, currentPage, t])
 
   useEffect(() => {
     let active = true
@@ -145,18 +147,18 @@ function Services() {
     const remaining = 6 - currentImages.length - selectedImages.length
 
     if (remaining <= 0) {
-      setError('This listing already has the maximum of 6 photos.')
+      setError(t('services.maximumPhotos'))
       return
     }
 
     const validFiles = files.filter((file) => {
       if (!file.type.startsWith('image/')) {
-        setError(`${file.name} is not an image.`)
+        setError(t('services.notImage', { name: file.name }))
         return false
       }
 
       if (file.size > 10 * 1024 * 1024) {
-        setError(`${file.name} is larger than the 10 MB limit.`)
+        setError(t('services.imageTooLarge', { name: file.name }))
         return false
       }
 
@@ -164,7 +166,7 @@ function Services() {
     })
 
     if (validFiles.length > remaining) {
-      setError(`You can add only ${remaining} more photo(s). Maximum is 6.`)
+      setError(t('services.tooManyPhotos', { remaining }))
     } else {
       setError('')
     }
@@ -200,8 +202,8 @@ function Services() {
 
     const isEditing = Boolean(editingId)
     const successMessage = isEditing
-      ? 'Your listing has been updated successfully.'
-      : 'Your listing has been published successfully.'
+      ? t('services.updated')
+      : t('services.published')
 
     try {
       const payload = {
@@ -236,9 +238,7 @@ function Services() {
 
           await api.post(`/services/${serviceId}/images`, imageData)
         } catch (imageError) {
-          finalNotice += ` Photos could not be uploaded: ${
-            imageError.response?.data?.message || imageError.message
-          }. You can edit this listing and try again.`
+          finalNotice += ` ${t('services.photoUploadFailed', { error: imageError.response?.data?.message || imageError.message })}`
         }
       }
 
@@ -258,14 +258,14 @@ function Services() {
         setServices(mineResponse.data.services || [])
         setPagination(mineResponse.data.pagination || { total: 0, page: 1, limit: 9, totalPages: 0 })
       } catch {
-        setError('Listing saved, but the list could not be refreshed. Please reload.')
+        setError(t('services.refreshFailed'))
       }
     } catch (err) {
       setError(
         err.response?.data?.message ||
         (isEditing
-          ? 'Could not update your listing. Please check the information.'
-          : 'Could not publish your listing. Please check the information.')
+          ? t('services.updateFailed')
+          : t('services.publishFailed'))
       )
     } finally {
       setSubmitting(false)
@@ -320,11 +320,11 @@ function Services() {
         )
       )
 
-      setNotice('Listing status updated successfully.')
+      setNotice(t('services.statusUpdated'))
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        'Could not update listing status.'
+        t('services.statusFailed')
       )
     } finally {
       setStatusUpdatingId(null)
@@ -333,19 +333,19 @@ function Services() {
 
   async function deleteListing(id) {
     const confirmed = window.confirm(
-      'Are you sure you want to delete this listing?'
+      t('services.confirmDelete')
     )
 
     if (!confirmed) return
 
     try {
       await api.delete(`/services/${id}`)
-      setNotice('Listing deleted successfully.')
+      setNotice(t('services.deleted'))
       await loadServices()
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        'Could not delete this listing.'
+        t('services.deleteFailed')
       )
     }
   }
@@ -356,15 +356,15 @@ function Services() {
   }
 
   function getOwnerName(owner) {
-    if (!owner) return 'Service provider'
+    if (!owner) return t('services.provider')
     return [owner.firstName, owner.lastName].filter(Boolean).join(' ') ||
-      'Service provider'
+      t('services.provider')
   }
 
   function getTypeLabel(type) {
-    if (type === 'job') return 'JOB OPPORTUNITY'
-    if (type === 'professional') return 'PROFESSIONAL'
-    return 'SERVICE'
+    if (type === 'job') return t('services.typeJob')
+    if (type === 'professional') return t('services.typeProfessional')
+    return t('services.typeService')
   }
 
   return (
@@ -379,24 +379,52 @@ function Services() {
         </Link>
 
         <nav className="services-nav">
-          <Link to="/marketplace">Marketplace</Link>
-          <Link to="/messages">Messages</Link>
-          <Link to="/favorites">Favorites</Link>
-          <Link to="/my-orders">My orders</Link>
-          <Link className="services-nav-active" to="/services">Services</Link>
+          <Link to="/marketplace">{t('services.header.marketplace')}</Link>
+          <Link to="/messages">{t('services.header.messages')}</Link>
+          <Link to="/favorites">{t('services.header.favorites')}</Link>
+          <Link to="/my-orders">{t('services.header.orders')}</Link>
+          <Link className="services-nav-active" to="/services">{t('nav.services')}</Link>
         </nav>
 
+        <details className="nr-language-menu services-language-menu">
+          <summary aria-label={t('language')}>
+            <span>{t('language')}</span>
+            <span className="nr-language-menu-dots" aria-hidden="true">⋮</span>
+          </summary>
+          <div className="nr-language-menu-options" role="group" aria-label={t('language')}>
+            {[
+              { code: 'en', label: 'English' },
+              { code: 'rw', label: 'Kinyarwanda' },
+              { code: 'fr', label: 'Français' },
+            ].map((language) => (
+              <button
+                key={language.code}
+                type="button"
+                className={(i18n.resolvedLanguage || i18n.language) === language.code ? 'active' : ''}
+                aria-pressed={(i18n.resolvedLanguage || i18n.language) === language.code}
+                onClick={(event) => {
+                  i18n.changeLanguage(language.code)
+                  event.currentTarget.closest('details').open = false
+                }}
+              >
+                {language.label}
+                {(i18n.resolvedLanguage || i18n.language) === language.code && (
+                  <span aria-hidden="true">✓</span>
+                )}
+              </button>
+            ))}
+          </div>
+        </details>
         <button className="services-logout" onClick={logout}>
-          Sign out
+          {t('services.header.signOut')}
         </button>
       </header>
 
       <section className="services-hero">
-        <p className="services-eyebrow">WORK • SKILLS • OPPORTUNITIES</p>
-        <h1>Find work. Find talent. Get things done.</h1>
+        <p className="services-eyebrow">{t('services.eyebrow')}</p>
+        <h1>{t('services.heroTitle')}</h1>
         <p>
-          Discover job opportunities, trusted service providers and
-          skilled professionals around you.
+          {t('services.heroDescription')}
         </p>
 
         <button
@@ -409,7 +437,7 @@ function Services() {
             }
           }}
         >
-          {showForm ? 'Close form' : '+ Post a job or service'}
+          {showForm ? t('services.closeForm') : t('services.post')}
         </button>
       </section>
 
@@ -430,133 +458,133 @@ function Services() {
           <form className="services-form" onSubmit={handleSubmit}>
             <div className="services-form-heading">
               <div>
-                <h2>{editingId ? 'Edit your listing' : 'Create a listing'}</h2>
+                <h2>{editingId ? t('services.editTitle') : t('services.createTitle')}</h2>
                 <p>
                   {editingId
-                    ? 'Update the details of your listing.'
-                    : 'Share an opportunity or introduce your professional service.'}
+                    ? t('services.editDescription')
+                    : t('services.createDescription')}
                 </p>
               </div>
             </div>
 
             <div className="services-form-grid">
               <label>
-                Listing type *
+                {t('services.listingType')}
                 <select
                   name="type"
                   value={form.type}
                   onChange={updateForm}
                   required
                 >
-                  <option value="service">Offer a service</option>
-                  <option value="job">Post a job opportunity</option>
-                  <option value="professional">Professional profile</option>
+                  <option value="service">{t('services.offerService')}</option>
+                  <option value="job">{t('services.postJob')}</option>
+                  <option value="professional">{t('services.professionalProfile')}</option>
                 </select>
               </label>
 
               <label>
-                Title *
+                {t('services.title')}
                 <input
                   name="title"
                   value={form.title}
                   onChange={updateForm}
-                  placeholder="e.g. Experienced electrician available"
+                  placeholder={t('services.titlePlaceholder')}
                   maxLength={120}
                   required
                 />
               </label>
 
               <label>
-                Category *
+                {t('services.category')}
                 <select
                   name="category"
                   value={form.category}
                   onChange={updateForm}
                   required
                 >
-                  <option value="">Choose a category</option>
+                  <option value="">{t('services.chooseCategory')}</option>
                   {categories.map((item) => (
-                    <option key={item} value={item.toLowerCase()}>{item}</option>
+                    <option key={item} value={item.toLowerCase()}>{categoryLabel(item)}</option>
                   ))}
                 </select>
               </label>
 
               <label>
-                Location *
+                {t('services.location')}
                 <input
                   name="location"
                   value={form.location}
                   onChange={updateForm}
-                  placeholder="e.g. Kigali, Gasabo"
+                  placeholder={t('services.locationPlaceholder')}
                   maxLength={120}
                   required
                 />
               </label>
 
               <label>
-                Phone number
+                {t('services.phone')}
                 <input
                   name="phone"
                   value={form.phone}
                   onChange={updateForm}
-                  placeholder="Your contact number"
+                  placeholder={t('services.phonePlaceholder')}
                 />
               </label>
 
               {form.type === 'job' ? (
                 <label>
-                  Salary (RWF)
+                  {t('services.salary')}
                   <input
                     name="salary"
                     type="number"
                     min="0"
                     value={form.salary}
                     onChange={updateForm}
-                    placeholder="Expected salary"
+                    placeholder={t('services.expectedSalary')}
                   />
                 </label>
               ) : (
                 <label>
-                  Price (RWF)
+                  {t('services.price')}
                   <input
                     name="price"
                     type="number"
                     min="0"
                     value={form.price}
                     onChange={updateForm}
-                    placeholder="Service price (optional)"
+                    placeholder={t('services.servicePrice')}
                   />
                 </label>
               )}
 
               <label>
-                Experience
+                {t('services.experience')}
                 <input
                   name="experience"
                   value={form.experience}
                   onChange={updateForm}
-                  placeholder="e.g. 3 years"
+                  placeholder={t('services.experiencePlaceholder')}
                 />
               </label>
 
               <label>
-                Skills (separate with commas)
+                {t('services.skills')}
                 <input
                   name="skills"
                   value={form.skills}
                   onChange={updateForm}
-                  placeholder="e.g. Wiring, installation, repairs"
+                  placeholder={t('services.skillsPlaceholder')}
                 />
               </label>
             </div>
 
             <label className="services-description-label">
-              Description *
+              {t('services.description')}
               <textarea
                 name="description"
                 value={form.description}
                 onChange={updateForm}
-                placeholder="Describe the job, service, skills or experience..."
+                placeholder={t('services.descriptionPlaceholder')}
                 rows={5}
                 maxLength={3000}
                 required
@@ -565,7 +593,7 @@ function Services() {
 
             <div className="service-photo-upload">
               <label htmlFor="service-photos">
-                Photos (up to 6, maximum 10 MB each)
+                {t('services.photos')}
               </label>
               <input
                 id="service-photos"
@@ -576,7 +604,7 @@ function Services() {
                 disabled={currentImages.length + selectedImages.length >= 6}
               />
               <small>
-                {currentImages.length + selectedImages.length} of 6 photos selected
+                {t('services.photosSelected', { count: currentImages.length + selectedImages.length })}
               </small>
 
               {currentImages.length > 0 && (
@@ -584,7 +612,7 @@ function Services() {
                   {currentImages.map((image, index) => (
                     <div className="service-photo-preview-item" key={`existing-${index}`}>
                       <img src={image} alt={`Existing service photo ${index + 1}`} />
-                      <span>Saved</span>
+                      <span>{t('services.saved')}</span>
                     </div>
                   ))}
                 </div>
@@ -616,8 +644,8 @@ function Services() {
                 disabled={submitting}
               >
                 {submitting
-                  ? (editingId ? 'Saving...' : 'Publishing...')
-                  : (editingId ? 'Save changes' : 'Publish listing')}
+                  ? (editingId ? t('services.saving') : t('services.publishing'))
+                  : (editingId ? t('services.saveChanges') : t('services.publishListing'))}
               </button>
 
               {editingId && (
@@ -636,10 +664,10 @@ function Services() {
 
         <div className="services-section-heading">
           <div>
-            <p className="services-eyebrow">EXPLORE OPPORTUNITIES</p>
-            <h2>Jobs and services</h2>
+            <p className="services-eyebrow">{t('services.exploreEyebrow')}</p>
+            <h2>{t('services.jobsServices')}</h2>
           </div>
-          <span>{pagination.total} listings</span>
+          <span>{pagination.total} {t('services.listingsCount')}</span>
         </div>
 
         <div className="services-tabs">
@@ -666,8 +694,8 @@ function Services() {
                 setCurrentPage(1)
                 setSearch(event.target.value)
               }}
-              placeholder="Search jobs, skills or services..."
-              aria-label="Search listings"
+              placeholder={t('services.searchPlaceholder')}
+              aria-label={t('services.searchLabel')}
             />
 
             <input
@@ -677,8 +705,8 @@ function Services() {
                 setCurrentPage(1)
                 setLocation(event.target.value)
               }}
-              placeholder="Location..."
-              aria-label="Filter by location"
+              placeholder={t('services.locationFilter')}
+              aria-label={t('services.locationLabel')}
             />
 
             <select
@@ -687,32 +715,32 @@ function Services() {
                 setCurrentPage(1)
                 setCategory(event.target.value)
               }}
-              aria-label="Filter by category"
+              aria-label={t('services.categoryFilter')}
             >
-              <option value="">All categories</option>
+              <option value="">{t('services.allCategories')}</option>
               {categories.map((item) => (
-                <option key={item} value={item.toLowerCase()}>{item}</option>
+                <option key={item} value={item.toLowerCase()}>{categoryLabel(item)}</option>
               ))}
             </select>
           </div>
         )}
 
         {loading ? (
-          <div className="services-empty">Loading listings...</div>
+          <div className="services-empty">{t('services.loading')}</div>
         ) : services.length === 0 ? (
           <div className="services-empty">
             <span className="services-empty-icon">⌕</span>
-            <h3>No listings found</h3>
+            <h3>{t('services.noListings')}</h3>
             <p>
               {activeTab === 'mine'
-                ? 'You have not published any listings yet.'
-                : 'Try another search or be the first to publish a listing.'}
+                ? t('services.mineEmpty')
+                : t('services.searchEmpty')}
             </p>
             <button
               className="services-secondary-button"
               onClick={() => setShowForm(true)}
             >
-              Create a listing
+              {t('services.createListing')}
             </button>
           </div>
         ) : (
@@ -732,10 +760,10 @@ function Services() {
 
                 <span className={`service-status service-status-${item.status || 'active'}`}>
                   {item.status === 'closed'
-                    ? 'Closed'
+                    ? t('services.closed')
                     : item.status === 'hidden'
-                      ? 'Hidden'
-                      : 'Active'}
+                      ? t('services.hidden')
+                      : t('services.active')}
                 </span>
 
                 {Array.isArray(item.images) && item.images.length > 0 && (
@@ -766,12 +794,12 @@ function Services() {
                 <div className="service-details">
                   <span>📍 {item.location}</span>
                   {item.type === 'job' && item.salary != null && (
-                    <strong>Salary: {Number(item.salary).toLocaleString()} RWF</strong>
+                    <strong>{t('services.salaryLabel')} {Number(item.salary).toLocaleString()} RWF</strong>
                   )}
                   {item.type !== 'job' && item.price != null && (
                     <strong>{Number(item.price).toLocaleString()} RWF</strong>
                   )}
-                  {item.experience && <span>Experience: {item.experience}</span>}
+                  {item.experience && <span>{t('services.experience')}: {item.experience}</span>}
                 </div>
 
                 <div className="service-owner">
@@ -784,7 +812,7 @@ function Services() {
                     to={`/services/${item._id}`}
                     className="service-contact-button service-details-button"
                   >
-                    View details
+                    {t('services.viewDetails')}
                   </Link>
 
                   {item.owner?._id && (
@@ -792,14 +820,14 @@ function Services() {
                       to={`/messages?seller=${item.owner._id}`}
                       className="service-contact-button"
                     >
-                      Contact
+                      {t('services.contact')}
                     </Link>
                   )}
 
                   {activeTab === 'mine' && (
                     <>
                       <label className="service-status-control">
-                        <span>Listing status</span>
+                        <span>{t('services.listingStatus')}</span>
                         <select
                           value={item.status || 'active'}
                           disabled={statusUpdatingId === item._id}
@@ -837,18 +865,18 @@ function Services() {
         {!loading && pagination.total > 0 && (
           <div className="services-pagination">
             <span className="services-pagination-info">
-              Showing {Math.min(pagination.total, (pagination.page - 1) * pagination.limit + 1)}–{Math.min(pagination.total, pagination.page * pagination.limit)} of {pagination.total} listings
+              Showing {Math.min(pagination.total, (pagination.page - 1) * pagination.limit + 1)}–{Math.min(pagination.total, pagination.page * pagination.limit)} of {pagination.total} {t('services.listingsCount')}
             </span>
             {pagination.totalPages > 1 && (
               <div className="services-pagination-controls">
                 <button type="button" disabled={currentPage <= 1 || loading}
                   onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}>
-                  Previous
+                  {t('services.previous')}
                 </button>
-                <span>Page {pagination.page} of {pagination.totalPages}</span>
+                <span>{t('services.page', { page: pagination.page, total: pagination.totalPages })}</span>
                 <button type="button" disabled={currentPage >= pagination.totalPages || loading}
                   onClick={() => setCurrentPage((page) => Math.min(pagination.totalPages, page + 1))}>
-                  Next
+                  {t('services.next')}
                 </button>
               </div>
             )}

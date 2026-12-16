@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import api from '../api'
 import ResponsiveNavigation from '../components/ResponsiveNavigation'
@@ -8,15 +9,7 @@ import './Marketplace.css'
 
 const API_ORIGIN = (import.meta.env.VITE_API_ORIGIN || 'https://marketandchat.onrender.com').replace(/\/$/, '')
 
-const categories = [
-  { value: 'all', label: 'All categories' },
-  { value: 'electronics', label: 'Electronics' },
-  { value: 'vehicles', label: 'Vehicles' },
-  { value: 'property', label: 'Property' },
-  { value: 'fashion', label: 'Fashion' },
-  { value: 'home', label: 'Home & Living' },
-  { value: 'other', label: 'Other' },
-]
+const categoryValues = ['all', 'electronics', 'vehicles', 'property', 'fashion', 'home', 'other']
 
 function formatPrice(price, currency = 'RWF') {
   const amount = new Intl.NumberFormat('en-RW', {
@@ -28,6 +21,7 @@ function formatPrice(price, currency = 'RWF') {
 
 function Marketplace() {
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const [products, setProducts] = useState([])
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('all')
@@ -50,7 +44,7 @@ function Marketplace() {
         if (!cancelled) {
           setError(
             err.response?.data?.message ||
-            'Could not load products. Please try again.'
+            t('marketplace.loadFailed')
           )
         }
       } finally {
@@ -62,7 +56,7 @@ function Marketplace() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     if (!localStorage.getItem('token')) return
@@ -92,7 +86,7 @@ function Marketplace() {
 
   async function toggleFavorite(productId) {
     if (!localStorage.getItem('token')) {
-      window.alert('Please sign in to save favorites.')
+      window.alert(t('marketplace.signInFavorite'))
       navigate('/')
       return
     }
@@ -122,7 +116,7 @@ function Marketplace() {
       )
       window.alert(
         err.response?.data?.message ||
-        'Could not update favorites. Please try again.'
+        t('marketplace.favoriteFailed')
       )
     } finally {
       setFavoriteBusy((current) => {
@@ -151,16 +145,16 @@ function Marketplace() {
       <ResponsiveNavigation activePath="/marketplace" />
 
       <section className="market-hero">
-        <p className="market-eyebrow">YOUR LOCAL MARKETPLACE</p>
-        <h1>Find what you need.</h1>
-        <p>Discover products and connect with sellers around you.</p>
+        <p className="market-eyebrow">{t('marketplace.eyebrow')}</p>
+        <h1>{t('marketplace.title')}</h1>
+        <p>{t('marketplace.description')}</p>
 
         <div className="market-search">
           <span aria-hidden="true">⌕</span>
           <input
             type="search"
-            aria-label="Search products"
-            placeholder="Search products, categories or locations..."
+            aria-label={t('marketplace.searchLabel')}
+            placeholder={t('marketplace.searchPlaceholder')}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -170,45 +164,45 @@ function Marketplace() {
       <section className="market-content">
         <div className="market-section-heading">
           <div>
-            <h2>Explore products</h2>
-            <p>Find something you love.</p>
+            <h2>{t('marketplace.explore')}</h2>
+            <p>{t('marketplace.findSomething')}</p>
           </div>
 
           <label className="category-filter">
-            <span>Category</span>
+            <span>{t('marketplace.category')}</span>
             <select
               value={category}
               onChange={(event) => setCategory(event.target.value)}
             >
-              {categories.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
+              {categoryValues.map((value) => (
+                <option key={value} value={value}>
+                  {t(`marketplace.categoryNames.${value}`)}
                 </option>
               ))}
             </select>
           </label>
         </div>
 
-        {loading && <p className="market-status">Loading products...</p>}
+        {loading && <p className="market-status">{t('marketplace.loading')}</p>}
 
         {!loading && error && (
           <div className="market-error" role="alert">
             <p>{error}</p>
-            <button onClick={() => window.location.reload()}>Try again</button>
+            <button onClick={() => window.location.reload()}>{t('marketplace.tryAgain')}</button>
           </div>
         )}
 
         {!loading && !error && filteredProducts.length === 0 && (
           <div className="market-empty">
-            <h3>No products found</h3>
-            <p>Try another search or choose a different category.</p>
+            <h3>{t('marketplace.noProducts')}</h3>
+            <p>{t('marketplace.emptyDescription')}</p>
           </div>
         )}
 
         {!loading && !error && filteredProducts.length > 0 && (
           <>
             <p className="product-count">
-              {filteredProducts.length} product{filteredProducts.length === 1 ? '' : 's'}
+              {filteredProducts.length} {filteredProducts.length === 1 ? t('marketplace.product') : t('marketplace.products')}
             </p>
 
             <div className="product-grid">
@@ -236,22 +230,22 @@ function Marketplace() {
                           }}
                         />
                       ) : (
-                        <span className="product-placeholder">No image available</span>
+                        <span className="product-placeholder">{t('marketplace.noImage')}</span>
                       )}
 
                       {product.isPromoted && (
-                        <span className="promoted-badge">Promoted</span>
+                        <span className="promoted-badge">{t('marketplace.promoted')}</span>
                       )}
 
                       {product.video && (
-                        <span className="video-badge">Video</span>
+                        <span className="video-badge">{t('marketplace.video')}</span>
                       )}
                     </a>
 
                     <button
                       type="button"
                       className={`favorite-button ${favoriteIds.includes(product._id) ? 'is-favorite' : ''}`}
-                      aria-label={favoriteIds.includes(product._id) ? 'Remove from favorites' : 'Add to favorites'}
+                      aria-label={favoriteIds.includes(product._id) ? t('marketplace.removeFavorite') : t('marketplace.addFavorite')}
                       aria-pressed={favoriteIds.includes(product._id)}
                       disabled={Boolean(favoriteBusy[product._id])}
                       onClick={() => toggleFavorite(product._id)}
@@ -261,7 +255,7 @@ function Marketplace() {
 
                     <div className="product-info">
                       <p className="product-category">
-                        {String(product.category || 'Other').replace(/_/g, ' ')}
+                        {t(`marketplace.categoryNames.${String(product.category || 'other').toLowerCase()}`, { defaultValue: String(product.category || t('marketplace.categoryNames.other')).replace(/_/g, ' ') })}
                       </p>
                       <h3>
                         <a href={`/product/${encodeURIComponent(product._id)}`}>
@@ -278,8 +272,8 @@ function Marketplace() {
                         className="marketplace-review-summary"
                         aria-label={
                           product.reviewCount > 0
-                            ? `${product.averageRating} out of 5 stars from ${product.reviewCount} reviews`
-                            : 'No reviews yet'
+                            ? t('marketplace.reviewSummary', { rating: product.averageRating, count: product.reviewCount })
+                            : t('marketplace.noReviews')
                         }
                       >
                         {product.reviewCount > 0 ? (
@@ -292,7 +286,7 @@ function Marketplace() {
                               {Number(product.averageRating || 0).toFixed(1)}
                             </span>
                             <span className="marketplace-review-count">
-                              ({product.reviewCount} {product.reviewCount === 1 ? 'review' : 'reviews'})
+                              ({product.reviewCount} {product.reviewCount === 1 ? t('marketplace.review') : t('marketplace.reviews')})
                             </span>
                           </>
                         ) : (
@@ -303,13 +297,13 @@ function Marketplace() {
                         )}
                       </div>
                       <div className="product-meta">
-                        <span>📍 {product.location || 'Location not specified'}</span>
-                        <span>{product.stock > 0 ? 'In stock' : 'Out of stock'}</span>
+                        <span>📍 {product.location || t('marketplace.locationMissing')}</span>
+                        <span>{product.stock > 0 ? t('marketplace.inStock') : t('marketplace.outOfStock')}</span>
                       </div>
                       <p className="seller-name">
-                        Seller: {product.seller
+                        {t('marketplace.seller')}: {product.seller
                           ? `${product.seller.firstName || ''} ${product.seller.lastName || ''}`.trim()
-                          : 'Seller'}
+                          : t('marketplace.seller')}
                         <VerifiedSellerBadge
                           verified={product.seller?.isVerifiedSeller === true}
                         />
@@ -319,7 +313,7 @@ function Marketplace() {
                           className="seller-store-card-link"
                           href={`/store/${product.seller._id || product.seller.id}`}
                         >
-                          View seller store →
+                          {t('marketplace.viewStore')} →
                         </a>
                       )}
                     </div>

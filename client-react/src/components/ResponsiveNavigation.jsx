@@ -1,29 +1,47 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import NotificationBell from './NotificationBell'
 import './ResponsiveNavigation.css'
 
 const primaryLinks = [
-  { label: 'Marketplace', href: '/marketplace' },
-  { label: 'Services', href: '/services' },
-  { label: 'NEXUS TV', href: '/tv' },
-  { label: 'Messages', href: '/messages' },
+  { key: 'marketplace', href: '/marketplace' },
+  { key: 'services', href: '/services' },
+  { key: 'tv', href: '/tv' },
+  { key: 'messages', href: '/messages' },
 ]
 
 const menuLinks = [
-  { label: 'Favorites', href: '/favorites' },
-  { label: 'My orders', href: '/my-orders' },
-  { label: 'Referrals & Rewards', href: '/referrals' },
-  { label: 'My products', href: '/my-products' },
-  { label: 'My Profile', href: '/profile' },
-  { label: 'Seller Dashboard', href: '/seller-dashboard' },
+  { key: 'favorites', href: '/favorites' },
+  { key: 'orders', href: '/my-orders' },
+  { key: 'referrals', href: '/referrals' },
+  { key: 'products', href: '/my-products' },
+  { key: 'profile', href: '/profile' },
+  { key: 'dashboard', href: '/seller-dashboard' },
+]
+
+const languages = [
+  { code: 'en', label: '🇬🇧 English' },
+  { code: 'rw', label: '🇷🇼 Kinyarwanda' },
+  { code: 'fr', label: '🇫🇷 Français' },
 ]
 
 export default function ResponsiveNavigation({ activePath = '' }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const navigate = useNavigate()
+  const { t, i18n } = useTranslation()
   const { logout: clearSession } = useAuth()
+
+  const currentLanguage = languages.some(
+    (language) => language.code === i18n.resolvedLanguage,
+  )
+    ? i18n.resolvedLanguage
+    : 'en'
+
+  function handleLanguageChange(event) {
+    i18n.changeLanguage(event.target.value)
+  }
 
   function logout() {
     clearSession()
@@ -41,7 +59,7 @@ export default function ResponsiveNavigation({ activePath = '' }) {
         </span>
       </a>
 
-      <nav className="nr-primary-links" aria-label="Main navigation">
+      <nav className="nr-primary-links" aria-label={t('nav.mainNavigation')}>
         {primaryLinks.map((link) => (
           <a
             key={link.href}
@@ -49,7 +67,7 @@ export default function ResponsiveNavigation({ activePath = '' }) {
             className={activePath === link.href ? 'active' : ''}
             aria-current={activePath === link.href ? 'page' : undefined}
           >
-            {link.label}
+            {t(`nav.${link.key}`)}
           </a>
         ))}
       </nav>
@@ -58,7 +76,7 @@ export default function ResponsiveNavigation({ activePath = '' }) {
         <button
           type="button"
           className="nr-overflow-trigger"
-          aria-label="More navigation options"
+          aria-label={t('nav.moreOptions')}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((open) => !open)}
         >
@@ -67,9 +85,24 @@ export default function ResponsiveNavigation({ activePath = '' }) {
 
         {menuOpen && (
           <div className="nr-overflow-menu">
+            <div className="nr-language-control">
+              <label htmlFor="nr-language-select">{t('language')}</label>
+              <select
+                id="nr-language-select"
+                value={currentLanguage}
+                onChange={handleLanguageChange}
+              >
+                {languages.map((language) => (
+                  <option key={language.code} value={language.code}>
+                    {language.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="nr-menu-notifications">
               <NotificationBell />
-              <span>Notifications</span>
+              <span>{t('nav.notifications')}</span>
             </div>
 
             {menuLinks.map((link) => (
@@ -79,12 +112,12 @@ export default function ResponsiveNavigation({ activePath = '' }) {
                 className={activePath === link.href ? 'active' : ''}
                 onClick={() => setMenuOpen(false)}
               >
-                {link.label}
+                {t(`nav.${link.key}`)}
               </a>
             ))}
 
             <button type="button" className="nr-menu-logout" onClick={logout}>
-              Sign out
+              {t('nav.signOut')}
             </button>
           </div>
         )}
