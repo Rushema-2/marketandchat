@@ -420,9 +420,9 @@ router.post(
     "/forgot-password",
     async (req, res) => {
         try {
-            const { email } = req.body;
+            const email = req.body?.email;
 
-            if (!email) {
+            if (typeof email !== "string" || !email.trim()) {
                 return res.status(400).json({
                     message: "Email is required"
                 });
@@ -430,6 +430,15 @@ router.post(
 
             const normalizedEmail =
                 email.trim().toLowerCase();
+
+            if (
+                normalizedEmail.length > 254 ||
+                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
+            ) {
+                return res.status(400).json({
+                    message: "Please provide a valid email address"
+                });
+            }
 
             const user = await User.findOne({
                 email: normalizedEmail
@@ -439,33 +448,46 @@ router.post(
                 const resetToken =
                     crypto.randomBytes(32).toString("hex");
 
-                user.resetPasswordToken = resetToken;
+                // Store only a SHA-256 hash; the raw token is emailed once.
+                user.resetPasswordToken = crypto
+                    .createHash("sha256")
+                    .update(resetToken)
+                    .digest("hex");
 
                 user.resetPasswordExpires =
                     new Date(Date.now() + 15 * 60 * 1000);
 
                 await user.save();
 
+                const frontendUrl = (
+                    process.env.FRONTEND_URL ||
+                    (
+                        process.env.NODE_ENV === "production"
+                            ? "https://marketandchat.vercel.app"
+                            : "http://localhost:5173"
+                    )
+                ).replace(/\/$/, "");
+
                 const resetLink =
-                    `http://localhost:3000/reset-password.html?token=${resetToken}`;
+                    `${frontendUrl}/reset-password?token=${encodeURIComponent(resetToken)}`;
 
                 await transporter.sendMail({
                     from: process.env.MAIL_USER,
                     to: user.email,
-                    subject: "RwhatsApp Password Reset",
+                    subject: "NR Nexus Password Reset",
                     text:
-                        `You requested a password reset for your RwhatsApp account.\n\n` +
+                        `You requested a password reset for your NR Nexus account.\n\n` +
                         `Use this link to reset your password:\n\n` +
                         `${resetLink}\n\n` +
                         `This link expires in 15 minutes.\n\n` +
                         `If you did not request this, you can ignore this email.`,
 
                     html: `
-                        <h2>RwhatsApp Password Reset</h2>
+                        <h2>NR Nexus Password Reset</h2>
 
                         <p>
                             You requested a password reset for your
-                            RwhatsApp account.
+                            NR Nexus account.
                         </p>
 
                         <p>
@@ -531,15 +553,24 @@ router.post(
                 token,
                 newPassword,
                 confirmPassword
-            } = req.body;
+            } = req.body || {};
 
             if (
+                typeof token !== "string" ||
+                typeof newPassword !== "string" ||
+                typeof confirmPassword !== "string" ||
                 !token ||
                 !newPassword ||
                 !confirmPassword
             ) {
                 return res.status(400).json({
                     message: "All fields are required"
+                });
+            }
+
+            if (!/^[a-f0-9]{64}$/i.test(token)) {
+                return res.status(400).json({
+                    message: "Invalid or expired reset link"
                 });
             }
 
@@ -556,8 +587,13 @@ router.post(
                 });
             }
 
+            const tokenHash = crypto
+                .createHash("sha256")
+                .update(token)
+                .digest("hex");
+
             const user = await User.findOne({
-                resetPasswordToken: token,
+                resetPasswordToken: tokenHash,
                 resetPasswordExpires: {
                     $gt: new Date()
                 }

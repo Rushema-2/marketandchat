@@ -2,7 +2,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { captureMarketingAttribution } from './services/marketingAttribution'
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import { loginUser, googleLoginUser } from './services/authService'
@@ -10,6 +10,8 @@ import { GoogleLogin } from '@react-oauth/google'
 import NRChatWidget from './components/NRChatWidget'
 
 const Register = lazy(() => import('./components/Register'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 const Marketplace = lazy(() => import('./pages/Marketplace'))
 const Services = lazy(() => import('./pages/Services'))
 const ServiceDetails = lazy(() => import('./pages/ServiceDetails'))
@@ -231,7 +233,7 @@ function LoginPage({ initialPage, onClose }) {
           />
 
           <div className="form-links">
-            <a href="/forgot-password.html">{t("auth.forgotPassword")}</a>
+            <Link to="/forgot-password">{t("auth.forgotPassword")}</Link>
           </div>
 
           {error && <p className="error-message" role="alert">{error}</p>}
@@ -593,6 +595,8 @@ function App() {
           <Route path="/" element={<HomeDashboard onAuth={setAuthMode} />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<LoginPage initialPage="register" />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/marketplace" element={<ProtectedRoute><Marketplace /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/services/:id" element={<ProtectedRoute><ServiceDetails /></ProtectedRoute>} />

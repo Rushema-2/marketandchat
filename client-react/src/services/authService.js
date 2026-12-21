@@ -46,3 +46,22 @@ export const googleLoginUser = async ({ credential, phone, referralCode }) => {
 
   return response.data
 }
+
+
+export const requestPasswordReset = async (email) => {
+  const response = await api.post('/users/forgot-password', { email })
+  return response.data
+}
+
+export const resetPassword = async ({
+  token,
+  newPassword,
+  confirmPassword,
+}) => {
+  const response = await api.post('/users/reset-password', {
+    token,
+    newPassword,
+    confirmPassword,
+  })
+  return response.data
+}
