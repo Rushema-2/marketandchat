@@ -2468,3 +2468,57 @@
     justify-content: flex-start;
   }
 }
+
+
+/* Login password visibility toggle */
+.login-page .password-input-wrapper {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.login-page .password-input-wrapper input {
+  width: 100%;
+  padding-right: 52px;
+}
+
+.login-page .password-input-wrapper .password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #668077;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.login-page .password-input-wrapper .password-toggle:hover {
+  background: #eaf4ef;
+  color: #138b70;
+}
+
+.login-page .password-input-wrapper .password-toggle:focus-visible {
+  outline: 2px solid #138b70;
+  outline-offset: 2px;
+}
+
+.login-page .password-input-wrapper .password-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
