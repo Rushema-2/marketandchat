@@ -10,6 +10,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capgo/capacitor-social-login": "^7.20.0",
     "@react-oauth/google": "^0.13.5",
     "axios": "^1.20.0",
     "i18next": "^26.7.2",
@@ -20,6 +23,7 @@
     "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
     "@eslint/js": "^10.0.1",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",

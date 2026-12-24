@@ -7,7 +7,11 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import { loginUser, googleLoginUser } from './services/authService'
 import { GoogleLogin } from '@react-oauth/google'
+import { Capacitor } from '@capacitor/core'
+import { SocialLogin } from '@capgo/capacitor-social-login'
 import NRChatWidget from './components/NRChatWidget'
+
+let nativeGoogleInitializationPromise = null
 
 const Register = lazy(() => import('./components/Register'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
@@ -67,6 +71,41 @@ function LoginPage({ initialPage, onClose }) {
     new URLSearchParams(window.location.search).get('ref') || ''
   )
   const [pendingGoogleCredential, setPendingGoogleCredential] = useState('')
+  const [nativeGoogleReady, setNativeGoogleReady] = useState(false)
+  const isNativeAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
+
+  useEffect(() => {
+    if (!isNativeAndroid) return undefined
+
+    let active = true
+    const webClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+
+    if (!nativeGoogleInitializationPromise) {
+      nativeGoogleInitializationPromise = webClientId
+        ? SocialLogin.initialize({
+            google: {
+              webClientId,
+              mode: 'online',
+            },
+          })
+        : Promise.reject(
+            new Error('Google sign-in is not configured for this app.')
+          )
+    }
+
+    nativeGoogleInitializationPromise
+      .then(() => {
+        if (active) setNativeGoogleReady(true)
+      })
+      .catch((err) => {
+        nativeGoogleInitializationPromise = null
+        if (active) {
+          setError(err.message || 'Could not initialize Google sign-in.')
+        }
+      })
+
+    return () => { active = false }
+  }, [isNativeAndroid])
 
   async function handleLogin(event) {
     event.preventDefault()
@@ -112,25 +151,59 @@ function LoginPage({ initialPage, onClose }) {
     return true
   }
 
-  async function handleGoogleSuccess(response) {
-    if (!response?.credential) {
+  async function submitGoogleCredential(credential) {
+    if (!credential) {
       setError('Google sign-in did not return a credential. Please try again.')
       return
     }
 
+    const data = await googleLoginUser({ credential })
+
+    if (data.phoneRequired) {
+      setPendingGoogleCredential(credential)
+      setError('')
+      return
+    }
+
+    await finishGoogleLogin(data)
+  }
+
+  async function handleGoogleSuccess(response) {
     setError('')
     setGoogleLoading(true)
+
     try {
-      const data = await googleLoginUser({ credential: response.credential })
-      if (data.phoneRequired) {
-        setPendingGoogleCredential(response.credential)
-        setError('')
-        return
-      }
-      await finishGoogleLogin(data)
+      await submitGoogleCredential(response?.credential)
     } catch (err) {
       setError(
         err.response?.data?.message ||
+        err.message ||
+        'Google sign-in failed. Please try again.'
+      )
+    } finally {
+      setGoogleLoading(false)
+    }
+  }
+
+  async function handleNativeGoogleLogin() {
+    if (!nativeGoogleReady || googleLoading) return
+
+    setError('')
+    setGoogleLoading(true)
+
+    try {
+      const { result } = await SocialLogin.login({
+        provider: 'google',
+        options: {
+          style: 'standard',
+        },
+      })
+
+      await submitGoogleCredential(result?.idToken)
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        err.message ||
         'Google sign-in failed. Please try again.'
       )
     } finally {
@@ -311,13 +384,28 @@ function LoginPage({ initialPage, onClose }) {
           </form>
         ) : (
           <div className="google-login-button">
-            <GoogleLogin
-              onSuccess={handleGoogleSuccess}
-              onError={() => setError(t('auth.googleCancelled'))}
-              text="continue_with"
-              shape="rectangular"
-              width="100%"
-            />
+            {isNativeAndroid ? (
+              <button
+                type="button"
+                className="native-google-button"
+                onClick={handleNativeGoogleLogin}
+                disabled={!nativeGoogleReady || googleLoading}
+              >
+                {googleLoading
+                  ? t("auth.googleLoading")
+                  : nativeGoogleReady
+                    ? "Continue with Google"
+                    : t("auth.pleaseWait")}
+              </button>
+            ) : (
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={() => setError(t('auth.googleCancelled'))}
+                text="continue_with"
+                shape="rectangular"
+                width="100%"
+              />
+            )}
             {googleLoading && (
               <p className="google-loading-message">{t("auth.googleLoading")}</p>
             )}

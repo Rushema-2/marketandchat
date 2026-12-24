@@ -2616,3 +2616,25 @@
     min-width: 0;
   }
 }
+
+/* Native Android Google sign-in button */
+.login-page .native-google-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 1px solid #dadce0;
+  border-radius: 5px;
+  background: #fff;
+  color: #3c4043;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-page .native-google-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}

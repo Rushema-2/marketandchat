@@ -79,15 +79,13 @@ const typingTimerRef = useRef(null)
       return
     }
 
-    const isLocalHost = ['localhost', '127.0.0.1'].includes(
-      window.location.hostname
-    )
+    const isViteDevServer =
+      ['localhost', '127.0.0.1'].includes(window.location.hostname) &&
+      window.location.port === '5173'
 
-    const socketOrigin = isLocalHost
-      ? (window.location.port === '5173'
-          ? (import.meta.env.VITE_API_ORIGIN ||
-             `${window.location.protocol}//${window.location.hostname}:3000`)
-          : window.location.origin)
+    const socketOrigin = isViteDevServer
+      ? (import.meta.env.VITE_API_ORIGIN ||
+         `${window.location.protocol}//${window.location.hostname}:3000`)
       : (import.meta.env.VITE_API_ORIGIN ||
          'https://marketandchat.onrender.com')
 

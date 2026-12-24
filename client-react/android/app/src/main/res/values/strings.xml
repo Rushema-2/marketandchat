@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">NR Nexus</string>
+    <string name="title_activity_main">NR Nexus</string>
+    <string name="package_name">com.nrnexus.app</string>
+    <string name="custom_url_scheme">com.nrnexus.app</string>
+</resources>
