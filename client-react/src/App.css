@@ -2522,3 +2522,97 @@
   stroke-linejoin: round;
   pointer-events: none;
 }
+
+
+/* NR Nexus app installation and Android download section. */
+.nexus-install-section {
+  width: min(1240px, calc(100% - 64px));
+  margin: 0 auto;
+  padding: 48px 0;
+}
+
+.nexus-install-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 34px 38px;
+  border: 1px solid rgba(8, 126, 112, 0.13);
+  border-radius: 22px;
+  background: linear-gradient(135deg, #f1faf5 0%, #ffffff 100%);
+  box-shadow: 0 14px 38px rgba(20, 69, 48, 0.07);
+}
+
+.nexus-install-copy {
+  max-width: 650px;
+}
+
+.nexus-install-copy h2 {
+  margin: 10px 0 9px;
+  color: #15382c;
+  font-size: clamp(25px, 3vw, 35px);
+  font-weight: 850;
+  letter-spacing: -1.2px;
+}
+
+.nexus-install-copy > p {
+  margin: 0;
+  color: #718078;
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+.nexus-install-copy .nexus-install-help {
+  margin-top: 10px;
+  font-size: 11px;
+}
+
+.nexus-install-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 11px;
+  min-width: 210px;
+}
+
+.nexus-install-button {
+  justify-content: center;
+  min-height: 46px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.nexus-install-note {
+  color: #718078;
+  font-size: 10px;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .nexus-install-section {
+    width: calc(100% - 32px);
+    padding: 30px 0;
+  }
+
+  .nexus-install-card {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 22px;
+    padding: 24px 20px;
+    border-radius: 18px;
+  }
+
+  .nexus-install-copy h2 {
+    font-size: 26px;
+  }
+
+  .nexus-install-copy > p {
+    font-size: 12px;
+  }
+
+  .nexus-install-actions {
+    width: 100%;
+    min-width: 0;
+  }
+}

@@ -346,6 +346,32 @@ function LoginPage({ initialPage, onClose }) {
 
 function HomeDashboard({ onAuth }) {
   const { t } = useTranslation()
+  const [installPrompt, setInstallPrompt] = useState(null)
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (event) => {
+      event.preventDefault()
+      setInstallPrompt(event)
+    }
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt)
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt)
+    }
+  }, [])
+
+  async function handleInstallApp() {
+    if (!installPrompt) return
+
+    try {
+      await installPrompt.prompt()
+      await installPrompt.userChoice
+    } finally {
+      setInstallPrompt(null)
+    }
+  }
+
   const features = [
     {
       icon: "🛍️",
@@ -502,6 +528,39 @@ function HomeDashboard({ onAuth }) {
           </div>
           <div className="nexus-floating-chip nexus-chip-bottom">
             <span>●</span> {t("home.connectTogether")}
+          </div>
+        </div>
+      </section>
+
+      <section className="nexus-install-section" aria-labelledby="nexus-install-title">
+        <div className="nexus-install-card">
+          <div className="nexus-install-copy">
+            <span className="nexus-section-kicker">{t("home.installEyebrow")}</span>
+            <h2 id="nexus-install-title">{t("home.installTitle")}</h2>
+            <p>{t("home.installDescription")}</p>
+            <p className="nexus-install-help">{t("home.installHelp")}</p>
+          </div>
+
+          <div className="nexus-install-actions">
+            {installPrompt && (
+              <button
+                type="button"
+                className="nexus-button nexus-button-primary nexus-install-button"
+                onClick={handleInstallApp}
+              >
+                {t("home.installButton")} <span aria-hidden="true">↓</span>
+              </button>
+            )}
+
+            <a
+              className="nexus-button nexus-button-outline nexus-install-button"
+              href="/downloads/NR-Nexus.apk"
+              download="NR-Nexus.apk"
+            >
+              {t("home.downloadApk")} <span aria-hidden="true">↓</span>
+            </a>
+
+            <small className="nexus-install-note">{t("home.apkNote")}</small>
           </div>
         </div>
       </section>
